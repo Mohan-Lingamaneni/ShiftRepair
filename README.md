@@ -7,7 +7,9 @@
 
 Recover shift coverage after a callout. Managers review eligible replacements and send timed offers. Employees sign in to see their shifts and respond inside the app.
 
-[Product tour](#product-tour) · [How it works](#how-it-works) · [Engineering](#engineering) · [Getting started](#getting-started) · [Showcase source](showcase/index.html)
+**[Download for Windows](https://github.com/Mohan-Lingamaneni/ShiftRepair/releases/download/v1.0.0/ShiftRepair-v1.0.0-windows-x64.zip)** · **[Live product showcase](https://mohan-lingamaneni.github.io/ShiftRepair/)** · [Releases](https://github.com/Mohan-Lingamaneni/ShiftRepair/releases)
+
+[Product tour](#product-tour) · [How it works](#how-it-works) · [Engineering](#engineering) · [Getting started](#getting-started)
 
 **Windows 11 x64** · **JavaFX 23** · **SQLite** · **662 tests passed** in the verified final regression run
 
@@ -78,7 +80,7 @@ The verified final regression run on JDK 27 completed with **662 passed, 0 failu
 
 ### Portable Windows application
 
-Build the portable distribution for Windows 11 x64 using the script below. Extract or copy the entire distribution folder to a writable location. Keep `ShiftRepair.exe`, `app/`, and `runtime/` together. The executable uses its bundled Java 27 runtime and requires no separate Java, Maven, or IDE installation.
+[Download the portable build](https://github.com/Mohan-Lingamaneni/ShiftRepair/releases/tag/v1.0.0) for Windows 11 x64 and extract the entire ZIP. Keep `ShiftRepair.exe`, `app/`, and `runtime/` together. The unsigned executable uses its bundled Java 27 runtime and requires no separate Java, Maven, or IDE installation. Source build instructions follow below.
 
 On a fresh computer, Normal Mode opens an empty workspace and prompts you to create the first manager account. Records persist under `%LOCALAPPDATA%\ShiftRepair\shiftrepair-local.db`. The [user guide](docs/USER_GUIDE.md) covers company policy, employees and accounts, schedules, and a recovery walkthrough.
 
