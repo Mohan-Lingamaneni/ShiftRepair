@@ -117,7 +117,8 @@ class RecoveryServiceTest {
         assertEquals(2, recovery.offers().size());
         assertEquals(List.of("a", "b"), recovery.offers().stream().map(RecoveryView.Offer::employeeId).toList());
         assertTrue(recovery.offers().stream().allMatch(value -> value.createdAt().equals(NOW)
-                && value.expiresAt().equals(NOW.plusSeconds(1800)) && value.status() == ShiftOffer.Status.PENDING));
+                && value.expiresAt().equals(OfferResponseWindowPolicy.deadline(NOW, target.window().start()))
+                && value.status() == ShiftOffer.Status.PENDING));
         assertEquals(new ScoringEngine().score(a, config.scoring()), recovery.offers().getFirst().scoring());
         assertEquals(new ScoringEngine().score(b, config.scoring()), recovery.offers().getLast().scoring());
         assertTrue(recovery.assignment().isEmpty());
@@ -217,8 +218,9 @@ class RecoveryServiceTest {
     }
 
     @Test
-    void configuredDeadlineIsCappedAtShiftStart() {
-        config = new RecoveryConfig(Duration.ofDays(100), config.scoring());
+    void shortNoticeDeadlineIsCappedAtShiftStart() {
+        target = shift("shift-soon", NOW.plus(Duration.ofMinutes(2)).toString(),
+                NOW.plus(Duration.ofHours(1)).toString());
         create("r1", target, List.of(candidate("a")));
         var offered = offer("a");
         assertEquals(target.window().start(), offered.expiresAt());

@@ -38,9 +38,9 @@ import java.nio.file.Path;
  */
 public final class RecoveryService {
     public enum Code {
-        CREATED, REEVALUATED, ACCEPTED, DECLINED, CANCELLED, FOUND,
+        CREATED, REEVALUATED, ACCEPTED, DECLINED, CANCELLED, MANUALLY_COVERED, CLOSED_UNFILLED, FOUND,
         NOT_AUTHORIZED, NOT_FOUND, NOT_OFFERED, INVALID_REQUEST, DUPLICATE_RECOVERY,
-        ALREADY_FILLED, RECOVERY_CANCELLED, OFFER_EXPIRED, OFFER_NOT_PENDING, ELIGIBILITY_CHANGED
+        ALREADY_FILLED, RECOVERY_CANCELLED, RECOVERY_UNFILLED, OFFER_EXPIRED, OFFER_NOT_PENDING, ELIGIBILITY_CHANGED
     }
 
     public record Result(Code code, String message, Optional<RecoveryView> recovery,
@@ -81,6 +81,7 @@ public final class RecoveryService {
     private final Map<String, String> activeByShift = new LinkedHashMap<>();
     private final Map<String, ManagedOffer> offers = new LinkedHashMap<>();
     private final Map<String, Shift> assignments = new LinkedHashMap<>();
+    private final Map<String, RecoveryState.ManualAssignment> manualAssignments = new LinkedHashMap<>();
     private final Map<String, OvertimeApproval> approvalLedger = new LinkedHashMap<>();
     private record SourceKey(String employeeId, TimeWindow period) { }
     private final Map<SourceKey, RecoveryState.SourceFacts> authoritativeSources = new LinkedHashMap<>();
@@ -116,9 +117,8 @@ public final class RecoveryService {
         try {
             if (id == null || id.isBlank() || uncovered == null || policy == null || config == null
                     || uncovered.assignedEmployeeId().isPresent() || !uncovered.window().start().isAfter(now)
-                    || !policy.accountingPeriod().contains(uncovered.window())
-                    || now.isBefore(policy.accountingPeriod().start()) || !now.isBefore(policy.accountingPeriod().end())) {
-                return error(Code.INVALID_REQUEST, "Require an identified, future, unassigned shift inside the current explicit accounting period.");
+                    || !policy.accountingPeriod().contains(uncovered.window())) {
+                return error(Code.INVALID_REQUEST, "Require an identified, future, unassigned shift inside its explicit accounting period.");
             }
             if (recoveries.containsKey(id) || activeByShift.containsKey(uncovered.id())) {
                 return error(Code.DUPLICATE_RECOVERY, "Recovery ID is already used or this shift has an active recovery.");
@@ -129,7 +129,7 @@ public final class RecoveryService {
             // Validate all inputs and deadline before publishing any state.
             uncovered.window().start().atOffset(ZoneOffset.UTC);
             uncovered.window().end().atOffset(ZoneOffset.UTC);
-            Instant deadline = deadline(now, uncovered, config);
+            Instant deadline = OfferResponseWindowPolicy.deadline(now, uncovered.window().start());
             var inputs = validateInputs(candidates, uncovered, policy, now);
             var ranking = evaluate(inputs, config, now);
             var entry = new Entry(RecoveryRequest.open(id, uncovered, managerId, now), policy, config);
@@ -150,9 +150,19 @@ public final class RecoveryService {
         }
     }
 
-    /** Trusted manager refresh, including already-recorded approvals. Does not fabricate or auto-approve overtime. */
+    /** Manager-confirmed refresh may broadcast to newly eligible, never-before-offered employees. */
     public synchronized Result reevaluate(String managerId, String recoveryId, Collection<ScoringRequest> candidates) {
-        if (store != null) return transact(service -> service.reevaluate(managerId, recoveryId, candidates));
+        return refreshCandidates(managerId, recoveryId, candidates, true);
+    }
+
+    /** Maintenance recheck withdraws unsafe offers and updates candidates without issuing offers. */
+    public synchronized Result recheck(String managerId, String recoveryId, Collection<ScoringRequest> candidates) {
+        return refreshCandidates(managerId, recoveryId, candidates, false);
+    }
+
+    private Result refreshCandidates(String managerId, String recoveryId, Collection<ScoringRequest> candidates,
+                                     boolean sendOffers) {
+        if (store != null) return transact(service -> service.refreshCandidates(managerId, recoveryId, candidates, sendOffers));
         if (managerId == null || !managerIds.contains(managerId)) {
             return error(Code.NOT_AUTHORIZED, "Manager authorization required.");
         }
@@ -168,7 +178,7 @@ public final class RecoveryService {
         try {
             var inputs = validateInputs(candidates, entry.recovery.shift(), entry.policy, now);
             var ranking = evaluate(inputs, entry.config, now);
-            Instant deadline = deadline(now, entry.recovery.shift(), entry.config);
+            Instant deadline = sendOffers ? OfferResponseWindowPolicy.deadline(now, entry.recovery.shift().window().start()) : null;
             registerApprovals(inputs.values());
             entry.sourceRevision = nextSourceRevision();
             registerSources(inputs.values(),entry.sourceRevision);
@@ -180,14 +190,18 @@ public final class RecoveryService {
                     close(entry, offer, now, "Candidate is absent or no longer fully eligible.");
                 }
             }
-            event(entry, EventType.CANDIDATES_EVALUATED, now, null, null, "Manager " + managerId + " refreshed candidates and recorded approval information.");
-            broadcast(entry, ranking, now, deadline);
+            event(entry, EventType.CANDIDATES_EVALUATED, now, null, null, sendOffers
+                    ? "Manager " + managerId + " reviewed candidates and confirmed new offers."
+                    : "Candidate facts rechecked after a record change; no new offers sent.");
+            if (sendOffers) broadcast(entry, ranking, now, deadline);
             if (hasPending(entry) && entry.recovery.status() == RecoveryRequest.Status.ESCALATED) {
                 entry.recovery = entry.recovery.reopen();
                 event(entry, EventType.REOPENED, now, null, null, "Newly eligible candidates have actionable offers.");
             }
             escalateIfEmpty(entry, now);
-            return result(Code.REEVALUATED, "Candidates refreshed; conditional candidates require valid approval before receiving offers.", entry, null);
+            return result(Code.REEVALUATED, sendOffers
+                    ? "Candidates refreshed; conditional candidates require valid approval before receiving offers."
+                    : "Candidate facts rechecked; new offers require manager review and confirmation.", entry, null);
         } catch (IllegalArgumentException | NullPointerException | java.time.DateTimeException | ArithmeticException exception) {
             return result(Code.INVALID_REQUEST, "Invalid refresh: " + exception.getMessage(), entry, null);
         }
@@ -287,6 +301,64 @@ public final class RecoveryService {
         return result(Code.CANCELLED, "Recovery cancelled.", entry, null);
     }
 
+    /** A manager records an independently agreed replacement; no offer is invented or accepted. */
+    public synchronized Result manualCover(String managerId, String recoveryId, String employeeId,
+                                           Collection<ScoringRequest> candidates, String reason) {
+        if (store != null) return transact(service -> service.manualCover(managerId, recoveryId, employeeId, candidates, reason));
+        if (managerId == null || !managerIds.contains(managerId)) return error(Code.NOT_AUTHORIZED, "Manager authorization required.");
+        var entry = recoveries.get(recoveryId);
+        if (entry == null) return error(Code.NOT_FOUND, "Recovery not found.");
+        Instant now = now(); expire(entry, now);
+        if (!active(entry)) return terminal(entry);
+        if (employeeId == null || reason == null || reason.isBlank() || !entry.recovery.shift().window().start().isAfter(now)
+                || assignments.containsKey(entry.recovery.shift().id())) return result(Code.INVALID_REQUEST, "Choose an employee and enter a reason before this shift starts.", entry, null);
+        try {
+            var inputs = validateInputs(candidates, entry.recovery.shift(), entry.policy, now);
+            var selected = inputs.get(employeeId);
+            if (selected == null) return result(Code.INVALID_REQUEST, "Choose an existing candidate for this recovery.", entry, null);
+            var checked = withLocalAssignments(selected, now, true);
+            var current = scoring.score(checked, entry.config.scoring());
+            if (!current.eligibility().isEligible()) return result(Code.ELIGIBILITY_CHANGED,
+                    "This employee cannot be assigned until the listed eligibility requirements are met.", entry, current.eligibility());
+            var assigned = new Shift(entry.recovery.shift().id(), entry.recovery.shift().locationId(),
+                    entry.recovery.shift().window(), entry.recovery.shift().requiredQualifications(), Optional.of(employeeId));
+            var combined = new ArrayList<>(checked.eligibility().assignments()); combined.add(assigned);
+            new EmployeeSchedule(employeeId, combined);
+            var ranking = evaluate(inputs, entry.config, now);
+            var covered = (entry.recovery.status() == RecoveryRequest.Status.ESCALATED
+                    ? entry.recovery.reopen() : entry.recovery).cover(employeeId);
+            for (var offer : entry.offers) close(entry, offer, now, "Manager arranged coverage separately; pending offer withdrawn.");
+            entry.inputs = inputs;
+            entry.sourceRevision = nextSourceRevision(); registerSources(inputs.values(), entry.sourceRevision);
+            setCandidates(entry, ranking);
+            entry.candidates.put(employeeId, current);
+            assignments.put(assigned.id(), assigned);
+            manualAssignments.put(assigned.id(), new RecoveryState.ManualAssignment(assigned.id(), recoveryId, employeeId, managerId, now, reason.strip()));
+            entry.recovery = covered;
+            activeByShift.remove(assigned.id());
+            event(entry, EventType.MANUAL_COVERAGE, now, employeeId, null,
+                    "Manager " + managerId + " recorded separately agreed coverage: " + reason.strip());
+            return result(Code.MANUALLY_COVERED, "Manager-recorded coverage saved; pending offers withdrawn.", entry, current.eligibility());
+        } catch (IllegalArgumentException | NullPointerException exception) {
+            return result(Code.INVALID_REQUEST, "Manual coverage could not be validated: " + exception.getMessage(), entry, null);
+        }
+    }
+
+    public synchronized Result closeUnfilled(String managerId, String recoveryId, String reason) {
+        if (store != null) return transact(service -> service.closeUnfilled(managerId, recoveryId, reason));
+        if (managerId == null || !managerIds.contains(managerId)) return error(Code.NOT_AUTHORIZED, "Manager authorization required.");
+        var entry = recoveries.get(recoveryId);
+        if (entry == null) return error(Code.NOT_FOUND, "Recovery not found.");
+        Instant now = now(); expire(entry, now);
+        if (!active(entry)) return terminal(entry);
+        if (reason == null || reason.isBlank()) return result(Code.INVALID_REQUEST, "Enter a reason for closing without coverage.", entry, null);
+        if (assignments.containsKey(entry.recovery.shift().id())) return result(Code.ALREADY_FILLED, "This shift is already covered.", entry, null);
+        for (var offer : entry.offers) close(entry, offer, now, "Recovery closed without coverage; pending offer withdrawn.");
+        entry.recovery = entry.recovery.closeUnfilled(); activeByShift.remove(entry.recovery.shift().id());
+        event(entry, EventType.CLOSED_UNFILLED, now, null, null, "Manager " + managerId + " closed without coverage: " + reason.strip());
+        return result(Code.CLOSED_UNFILLED, "Recovery closed without coverage; shift remains uncovered.", entry, null);
+    }
+
     public synchronized Result get(String managerId, String recoveryId) {
         if (store != null) return transact(service -> service.get(managerId, recoveryId));
         if (managerId == null || !managerIds.contains(managerId)) {
@@ -298,6 +370,69 @@ public final class RecoveryService {
         }
         expire(entry, now());
         return result(Code.FOUND, "Recovery snapshot.", entry, null);
+    }
+
+    /** One committed manager read for schedule/employee/dashboard projections. No business rules are changed. */
+    public record ManagerData(List<RecoveryView> recoveries, List<Shift> assignments,
+                              List<RecoveryState.SourceFacts> sources, List<OvertimeApproval> approvals) {
+        public ManagerData {
+            recoveries = List.copyOf(recoveries);
+            assignments = List.copyOf(assignments);
+            sources = List.copyOf(sources);
+            approvals = List.copyOf(approvals);
+        }
+    }
+
+    public synchronized ManagerData managerData(String managerId) {
+        if (!managerIds.contains(Objects.requireNonNull(managerId, "managerId")))
+            throw new IllegalArgumentException("Manager authorization required");
+        if (store != null) return transact(service -> service.managerData(managerId));
+        return new ManagerData(list(managerId), List.copyOf(assignments.values()),
+                List.copyOf(authoritativeSources.values()), List.copyOf(approvalLedger.values()));
+    }
+
+    /** Advisory evaluation uses the same authoritative facts and local assignments as creation. */
+    public synchronized ScoringResult.Ranking preview(String managerId, Shift target, EligibilityPolicy policy,
+                                                       Collection<ScoringRequest> candidates, RecoveryConfig config) {
+        if (!managerIds.contains(Objects.requireNonNull(managerId, "managerId")))
+            throw new IllegalArgumentException("Manager authorization required");
+        if (store != null) return transact(service -> service.preview(managerId, target, policy, candidates, config));
+        Instant now = now();
+        return evaluate(validateInputs(candidates, target, policy, now), config, now);
+    }
+
+    /** Advisory review of an existing request uses its saved policy and scoring configuration. Sends no offers. */
+    public synchronized ScoringResult.Ranking preview(String managerId, String recoveryId, Collection<ScoringRequest> candidates) {
+        if (!managerIds.contains(Objects.requireNonNull(managerId, "managerId")))
+            throw new IllegalArgumentException("Manager authorization required");
+        if (store != null) return transact(service -> service.preview(managerId, recoveryId, candidates));
+        var entry = recoveries.get(recoveryId);
+        if (entry == null || !active(entry) || !entry.recovery.shift().window().start().isAfter(now()))
+            throw new IllegalArgumentException("Review requires an active recovery for a future shift");
+        return preview(managerId, entry.recovery.shift(), entry.policy, candidates, entry.config);
+    }
+
+    /** Manager listing refreshes persisted deadlines without recreating recoveries. */
+    public synchronized List<RecoveryView> list(String managerId) {
+        if (!managerIds.contains(Objects.requireNonNull(managerId, "managerId"))) {
+            throw new IllegalArgumentException("Manager authorization required");
+        }
+        if (store != null) return transact(service -> service.list(managerId));
+        Instant now = now();
+        return recoveries.values().stream().map(entry -> {
+            expire(entry, now);
+            return result(Code.FOUND, "Recovery snapshot.", entry, null).recovery().orElseThrow();
+        }).toList();
+    }
+
+    /** Employee-owned history includes terminal offers so the UI can explain withdrawals. */
+    public synchronized List<RecoveryView.Offer> offersFor(String employeeId) {
+        if (store != null) return transact(service -> service.offersFor(employeeId));
+        Objects.requireNonNull(employeeId, "employeeId");
+        Instant now = now();
+        recoveries.values().forEach(entry -> expire(entry, now));
+        return offers.values().stream().filter(offer -> offer.employeeId().equals(employeeId))
+                .map(ManagedOffer::view).toList();
     }
 
     /** In-app inbox, refreshed on demand. No background job or closed-app delivery exists. */
@@ -439,12 +574,6 @@ public final class RecoveryService {
         entry.events.add(new RecoveryView.Event(type, now, Optional.ofNullable(employeeId), Optional.ofNullable(offerId), message));
     }
 
-    private Instant deadline(Instant now, Shift shift, RecoveryConfig config) {
-        // Avoid overflow for very large configured lifetimes; deadline never extends past shift start.
-        return config.offerLifetime().compareTo(Duration.between(now, shift.window().start())) >= 0
-                ? shift.window().start() : now.plus(config.offerLifetime());
-    }
-
     private Instant now() {
         Instant now = clock.instant();
         if (now.isBefore(lastObservedTime)) {
@@ -455,7 +584,8 @@ public final class RecoveryService {
     }
 
     private Result terminal(Entry entry) {
-        return result(entry.recovery.status() == RecoveryRequest.Status.COVERED ? Code.ALREADY_FILLED : Code.RECOVERY_CANCELLED,
+        return result(entry.recovery.status() == RecoveryRequest.Status.COVERED ? Code.ALREADY_FILLED
+                : entry.recovery.status() == RecoveryRequest.Status.CLOSED_UNFILLED ? Code.RECOVERY_UNFILLED : Code.RECOVERY_CANCELLED,
                 "Recovery is " + entry.recovery.status() + ".", entry, null);
     }
 
@@ -482,7 +612,8 @@ public final class RecoveryService {
         return new RecoveryState(recoveries.values().stream().map(entry -> new RecoveryState.SavedRecovery(entry.recovery,
                 entry.policy, entry.config, List.copyOf(entry.inputs.values()), List.copyOf(entry.candidates.values()),
                 entry.offers.stream().map(ManagedOffer::view).toList(), entry.events,entry.sourceRevision)).toList(),
-                List.copyOf(assignments.values()), List.copyOf(approvalLedger.values()), List.copyOf(authoritativeSources.values()), lastObservedTime, nextOfferId);
+                List.copyOf(assignments.values()), List.copyOf(approvalLedger.values()), List.copyOf(authoritativeSources.values()), lastObservedTime, nextOfferId,
+                List.copyOf(manualAssignments.values()));
     }
 
     private void restore(RecoveryState state) {
@@ -496,6 +627,10 @@ public final class RecoveryService {
         }
         for (var shift : state.assignments()) {
             if (shift.assignedEmployeeId().isEmpty() || assignments.putIfAbsent(shift.id(), shift) != null) invalidState("Invalid assignment identity");
+        }
+        for (var decision : state.manualAssignments()) {
+            if (manualAssignments.putIfAbsent(decision.shiftId(), decision) != null || !assignments.containsKey(decision.shiftId()))
+                invalidState("Invalid manual assignment identity");
         }
         assignments.values().stream().map(shift -> shift.assignedEmployeeId().orElseThrow()).distinct()
                 .forEach(employee -> new EmployeeSchedule(employee, assignments.values().stream()
@@ -545,10 +680,19 @@ public final class RecoveryService {
             long winners=entry.offers.stream().filter(offer -> offer.offer().getStatus()==ShiftOffer.Status.ACCEPTED).count();
             if(r.status()==RecoveryRequest.Status.COVERED) {
                 var assigned=assignments.get(r.shift().id());
-                if(winners!=1 || assigned==null || !assigned.assignedEmployeeId().equals(r.replacementEmployeeId())
-                        || entry.offers.stream().noneMatch(offer -> offer.offer().getStatus()==ShiftOffer.Status.ACCEPTED
-                                && r.replacementEmployeeId().equals(Optional.of(offer.employeeId())))) invalidState("Inconsistent filled recovery");
+                var manual=manualAssignments.get(r.shift().id());
+                if(assigned==null || !assigned.assignedEmployeeId().equals(r.replacementEmployeeId())
+                        || (manual == null && (winners!=1 || entry.offers.stream().noneMatch(offer -> offer.offer().getStatus()==ShiftOffer.Status.ACCEPTED
+                                && r.replacementEmployeeId().equals(Optional.of(offer.employeeId())))))
+                        || (manual != null && (winners!=0 || !manual.recoveryId().equals(r.id())
+                                || !manual.employeeId().equals(r.replacementEmployeeId().orElseThrow())
+                                || entry.events.stream().noneMatch(event -> event.type()==EventType.MANUAL_COVERAGE
+                                        && event.at().equals(manual.recordedAt()) && event.employeeId().equals(Optional.of(manual.employeeId()))))))
+                    invalidState("Inconsistent filled recovery");
             } else if(winners!=0) invalidState("Acceptance without filled recovery");
+            if(r.status()==RecoveryRequest.Status.CLOSED_UNFILLED
+                    && (assignments.containsKey(r.shift().id()) || entry.events.stream().noneMatch(event -> event.type()==EventType.CLOSED_UNFILLED)))
+                invalidState("Unfilled recovery has no closing decision or has an assignment");
             if(!active(entry) && hasPending(entry)) invalidState("Terminal recovery has pending offers");
         }
         for(var assignment:assignments.values()) {

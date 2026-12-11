@@ -4,7 +4,7 @@ import java.math.BigDecimal;
 import java.time.Duration;
 import java.util.Objects;
 
-/** Percent weights must sum to exactly 100. Example settings are provisional. */
+/** Percent weights must sum to exactly 100. Availability fields remain for saved configuration compatibility. */
 public record ScoringConfig(BigDecimal availabilityWeight, BigDecimal workloadWeight,
                             BigDecimal fairnessWeight, BigDecimal responseWeight,
                             Duration availabilityBuffer, Duration historyLookback) {
@@ -25,8 +25,29 @@ public record ScoringConfig(BigDecimal availabilityWeight, BigDecimal workloadWe
     }
 
     public static ScoringConfig provisionalExample() {
-        return new ScoringConfig(BigDecimal.valueOf(30), BigDecimal.valueOf(30),
-                BigDecimal.valueOf(25), BigDecimal.valueOf(15), Duration.ZERO, Duration.ofDays(28));
+        return new ScoringConfig(BigDecimal.ZERO, BigDecimal.valueOf(45),
+                BigDecimal.valueOf(35), BigDecimal.valueOf(20), Duration.ZERO, Duration.ofDays(28));
+    }
+
+    /** Weights for new evaluations; historical four-factor configurations are never rewritten. */
+    public ScoringConfig withoutAvailability() {
+        if (availabilityWeight.signum() == 0) return this;
+        if (availabilityWeight.compareTo(BigDecimal.valueOf(30)) == 0
+                && workloadWeight.compareTo(BigDecimal.valueOf(30)) == 0
+                && fairnessWeight.compareTo(BigDecimal.valueOf(25)) == 0
+                && responseWeight.compareTo(BigDecimal.valueOf(15)) == 0) {
+            return new ScoringConfig(BigDecimal.ZERO, BigDecimal.valueOf(45), BigDecimal.valueOf(35),
+                    BigDecimal.valueOf(20), Duration.ZERO, historyLookback);
+        }
+        BigDecimal remaining = workloadWeight.add(fairnessWeight).add(responseWeight);
+        if (remaining.signum() == 0) {
+            return new ScoringConfig(BigDecimal.ZERO, BigDecimal.valueOf(45), BigDecimal.valueOf(35),
+                    BigDecimal.valueOf(20), Duration.ZERO, historyLookback);
+        }
+        BigDecimal workload = workloadWeight.multiply(BigDecimal.valueOf(100)).divide(remaining, 12, java.math.RoundingMode.HALF_UP);
+        BigDecimal fairness = fairnessWeight.multiply(BigDecimal.valueOf(100)).divide(remaining, 12, java.math.RoundingMode.HALF_UP);
+        return new ScoringConfig(BigDecimal.ZERO, workload, fairness,
+                BigDecimal.valueOf(100).subtract(workload).subtract(fairness), Duration.ZERO, historyLookback);
     }
 
     private static BigDecimal weight(BigDecimal value) {

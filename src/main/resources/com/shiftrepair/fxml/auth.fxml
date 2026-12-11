@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<HBox fx:id="root" styleClass="auth-root,auth-dark" xmlns="http://javafx.com/javafx/23.0.1"
+      xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.shiftrepair.controller.AuthController">
+    <children>
+        <VBox minWidth="260" prefWidth="310" maxWidth="340" spacing="22" styleClass="auth-brand">
+            <HBox alignment="CENTER_LEFT" spacing="10">
+                <Region styleClass="auth-brand-mark" />
+                <Label text="ShiftRepair" styleClass="auth-brand-name" />
+            </HBox>
+            <Pane VBox.vgrow="ALWAYS" />
+            <Label text="Keep your team covered." wrapText="true" styleClass="auth-brand-heading" />
+            <Label text="Shift scheduling and coverage management in one workspace." wrapText="true" styleClass="auth-brand-copy" />
+            <Pane VBox.vgrow="ALWAYS" />
+            <Label text="LOCAL WORKSPACE" styleClass="auth-brand-foot" />
+        </VBox>
+        <ScrollPane fitToWidth="true" hbarPolicy="NEVER" styleClass="auth-scroll" HBox.hgrow="ALWAYS">
+            <content><StackPane alignment="TOP_CENTER" styleClass="auth-form-wrap">
+                <VBox fx:id="formBox" spacing="12" styleClass="auth-form" />
+            </StackPane></content>
+        </ScrollPane>
+    </children>
+</HBox>

@@ -39,3 +39,13 @@ replay_pid*
 *.sqlite3-journal
 *.sqlite3-wal
 *.sqlite3-shm
+
+# Local editor settings and private environment files
+.vscode/
+.idea/
+*.iml
+.env
+.env.*
+*.pem
+*.p12
+*.pfx

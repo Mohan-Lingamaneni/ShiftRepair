@@ -39,7 +39,7 @@ import java.util.function.Function;
 
 /** JDBC unit of work. A database write reservation precedes every load/evaluate/save cycle. */
 public final class SqliteRecoveryStore implements RecoveryStore {
-    private static final int VERSION = 1;
+    private static final int VERSION = 3;
     private static final int APPLICATION_ID = 1397900849;
     private final Path path;
     private final JsonCodec json = new JsonCodec();
@@ -48,7 +48,7 @@ public final class SqliteRecoveryStore implements RecoveryStore {
         this.path = Objects.requireNonNull(path, "path").toAbsolutePath().normalize();
         try {
             if (this.path.getParent() != null) Files.createDirectories(this.path.getParent());
-            try (var connection = connect()) {
+            try (var connection = connect(false)) {
                 execute(connection, "BEGIN IMMEDIATE");
                 try {
                     int version = pragma(connection, "PRAGMA user_version");
@@ -63,8 +63,21 @@ public final class SqliteRecoveryStore implements RecoveryStore {
                         execute(connection, "INSERT INTO metadata VALUES(1,?,0)", Instant.MIN.toString());
                         execute(connection, "PRAGMA user_version=1");
                         execute(connection, "PRAGMA application_id=1397900849");
+                        version = 1;
+                    }
+                    if (version == 1) {
+                        if (pragma(connection, "PRAGMA application_id") != APPLICATION_ID) throw new PersistenceException("Unrecognized v1 database; no migration attempted");
+                        integrity(connection);
+                        migrateV1ToV2(connection);
+                        version = 2;
+                    }
+                    if (version == 2) {
+                        if (pragma(connection, "PRAGMA application_id") != APPLICATION_ID) throw new PersistenceException("Unrecognized v2 database; no migration attempted");
+                        integrity(connection);
+                        migrateV2ToV3(connection);
                     }
                     compatibility(connection);
+                    integrity(connection);
                     execute(connection, "COMMIT");
                 } catch (Exception error) {
                     rollback(connection, error);
@@ -82,17 +95,29 @@ public final class SqliteRecoveryStore implements RecoveryStore {
     }
 
     @Override public <T> T transact(Function<RecoveryState, Change<T>> operation) {
+        return unitOfWork(connection -> transactOn(connection, operation));
+    }
+
+    /** Package-scoped composition: application records and recovery changes share one commit. */
+    <T> T transactOn(Connection connection, Function<RecoveryState, Change<T>> operation) {
+        try {
+            var previous = load(connection);
+            var change = Objects.requireNonNull(operation.apply(previous), "change");
+            save(connection, previous, change.state());
+            return change.result();
+        } catch (SQLException error) { throw failure("Cannot save recovery state", error); }
+    }
+
+    <T> T unitOfWork(Function<Connection, T> operation) {
         try (var connection = connect()) {
             execute(connection, "BEGIN IMMEDIATE");
             try {
                 compatibility(connection);
                 integrity(connection);
-                var previous = load(connection);
-                var change = Objects.requireNonNull(operation.apply(previous), "change");
-                save(connection, previous, change.state());
+                var result = operation.apply(connection);
                 integrity(connection);
                 execute(connection, "COMMIT");
-                return change.result();
+                return result;
             } catch (Exception error) {
                 rollback(connection, error);
                 throw error;
@@ -100,14 +125,88 @@ public final class SqliteRecoveryStore implements RecoveryStore {
         } catch (Exception error) { throw failure("SQLite recovery operation failed; reload authoritative state before retrying", error); }
     }
 
-    private Connection connect() throws SQLException {
+    private Connection connect() throws SQLException { return connect(true); }
+
+    private Connection connect(boolean foreignKeys) throws SQLException {
         var connection = DriverManager.getConnection("jdbc:sqlite:" + path);
         try {
-            execute(connection, "PRAGMA foreign_keys=ON");
+            execute(connection, "PRAGMA foreign_keys=" + (foreignKeys ? "ON" : "OFF"));
             execute(connection, "PRAGMA busy_timeout=5000");
             execute(connection, "PRAGMA synchronous=FULL");
             return connection;
         } catch (Exception error) { connection.close(); throw error; }
+    }
+
+    /** Rebuild only the tables whose v1 checks require an accepted offer for all coverage. */
+    private void migrateV1ToV2(Connection c) throws SQLException {
+        execute(c, """
+                CREATE TABLE recoveries_v2 (
+                 id TEXT PRIMARY KEY, shift_id TEXT NOT NULL REFERENCES shifts(id), manager_id TEXT NOT NULL, requested_at TEXT NOT NULL,
+                 status TEXT NOT NULL CHECK(status IN ('OPEN','ESCALATED','COVERED','CANCELLED','CLOSED_UNFILLED')),
+                 replacement_id TEXT REFERENCES employees(id), policy TEXT NOT NULL CHECK(json_valid(policy)),
+                 config TEXT NOT NULL CHECK(json_valid(config)), source_revision INTEGER NOT NULL CHECK(source_revision>0),
+                 CHECK((status='COVERED')=(replacement_id IS NOT NULL)), UNIQUE(id,shift_id,replacement_id,status),
+                 FOREIGN KEY(id,shift_id,replacement_id) REFERENCES assigned_shifts(recovery_id,shift_id,employee_id) DEFERRABLE INITIALLY DEFERRED)
+                """);
+        execute(c, "INSERT INTO recoveries_v2 SELECT * FROM recoveries");
+        execute(c, """
+                CREATE TABLE assigned_shifts_v2 (
+                 shift_id TEXT PRIMARY KEY REFERENCES shifts(id), recovery_id TEXT NOT NULL UNIQUE REFERENCES recoveries(id),
+                 employee_id TEXT NOT NULL REFERENCES employees(id), winning_offer_id TEXT UNIQUE,
+                 source TEXT NOT NULL CHECK(source IN ('ACCEPTED_OFFER','MANAGER_RECORDED')),
+                 manager_id TEXT, recorded_at TEXT, reason TEXT,
+                 winning_status TEXT NOT NULL DEFAULT 'ACCEPTED' CHECK(winning_status='ACCEPTED'),
+                 recovery_status TEXT NOT NULL DEFAULT 'COVERED' CHECK(recovery_status='COVERED'),
+                 CHECK((source='ACCEPTED_OFFER' AND winning_offer_id IS NOT NULL AND manager_id IS NULL AND recorded_at IS NULL AND reason IS NULL)
+                    OR (source='MANAGER_RECORDED' AND winning_offer_id IS NULL AND manager_id IS NOT NULL AND recorded_at IS NOT NULL AND length(trim(reason))>0)),
+                 UNIQUE(recovery_id,shift_id,employee_id), UNIQUE(recovery_id,employee_id),
+                 FOREIGN KEY(winning_offer_id,recovery_id,employee_id,winning_status) REFERENCES offers(id,recovery_id,employee_id,status) DEFERRABLE INITIALLY DEFERRED,
+                 FOREIGN KEY(recovery_id,shift_id,employee_id,recovery_status) REFERENCES recoveries(id,shift_id,replacement_id,status) DEFERRABLE INITIALLY DEFERRED)
+                """);
+        execute(c, "INSERT INTO assigned_shifts_v2(shift_id,recovery_id,employee_id,winning_offer_id,source) SELECT shift_id,recovery_id,employee_id,winning_offer_id,'ACCEPTED_OFFER' FROM assigned_shifts");
+        execute(c, "DROP TRIGGER no_offer_for_terminal");
+        execute(c, "DROP TRIGGER completed_recovery_no_pending");
+        execute(c, "DROP TRIGGER terminal_recovery");
+        execute(c, "DROP TABLE assigned_shifts");
+        execute(c, "DROP TABLE recoveries");
+        execute(c, "ALTER TABLE recoveries_v2 RENAME TO recoveries");
+        execute(c, "ALTER TABLE assigned_shifts_v2 RENAME TO assigned_shifts");
+        execute(c, "CREATE UNIQUE INDEX one_active_recovery ON recoveries(shift_id) WHERE status IN ('OPEN','ESCALATED')");
+        execute(c, "CREATE UNIQUE INDEX source_revision_unique ON recoveries(source_revision)");
+        execute(c, "CREATE TRIGGER terminal_recovery BEFORE UPDATE OF status ON recoveries WHEN OLD.status IN ('COVERED','CANCELLED','CLOSED_UNFILLED') AND NEW.status<>OLD.status BEGIN SELECT RAISE(ABORT,'Terminal recovery cannot reopen'); END");
+        execute(c, "CREATE TRIGGER completed_recovery_no_pending BEFORE UPDATE OF status ON recoveries WHEN NEW.status IN ('COVERED','CANCELLED','CLOSED_UNFILLED') AND EXISTS(SELECT 1 FROM offers WHERE recovery_id=NEW.id AND status='PENDING') BEGIN SELECT RAISE(ABORT,'Terminal recovery has pending offers'); END");
+        execute(c, "CREATE TRIGGER no_offer_for_terminal BEFORE INSERT ON offers WHEN (SELECT status FROM recoveries WHERE id=NEW.recovery_id) IN ('COVERED','CANCELLED','CLOSED_UNFILLED') BEGIN SELECT RAISE(ABORT,'Cannot offer a terminal recovery'); END");
+        execute(c, "CREATE TRIGGER manual_assignment_no_acceptance BEFORE INSERT ON assigned_shifts WHEN NEW.source='MANAGER_RECORDED' AND EXISTS(SELECT 1 FROM offers WHERE recovery_id=NEW.recovery_id AND status='ACCEPTED') BEGIN SELECT RAISE(ABORT,'Manual assignment cannot claim an accepted offer'); END");
+        execute(c, "CREATE TRIGGER accepted_offer_no_manual_assignment BEFORE UPDATE OF status ON offers WHEN NEW.status='ACCEPTED' AND EXISTS(SELECT 1 FROM assigned_shifts WHERE recovery_id=NEW.recovery_id AND source='MANAGER_RECORDED') BEGIN SELECT RAISE(ABORT,'Accepted offer cannot claim manual assignment'); END");
+        execute(c, "CREATE TRIGGER accepted_offer_insert_no_manual_assignment BEFORE INSERT ON offers WHEN NEW.status='ACCEPTED' AND EXISTS(SELECT 1 FROM assigned_shifts WHERE recovery_id=NEW.recovery_id AND source='MANAGER_RECORDED') BEGIN SELECT RAISE(ABORT,'Accepted offer cannot claim manual assignment'); END");
+        execute(c, "CREATE TRIGGER immutable_assignment BEFORE UPDATE ON assigned_shifts BEGIN SELECT RAISE(ABORT,'Assignment source is immutable'); END");
+        execute(c, "CREATE TRIGGER preserve_assignment BEFORE DELETE ON assigned_shifts BEGIN SELECT RAISE(ABORT,'Assignment history cannot be deleted'); END");
+        execute(c, "PRAGMA user_version=2");
+    }
+
+    /** Add identity records without rebuilding or rewriting recovery and operational tables. */
+    private void migrateV2ToV3(Connection c) throws SQLException {
+        execute(c, """
+                CREATE TABLE accounts (
+                  id TEXT PRIMARY KEY CHECK(length(trim(id))>0),
+                  username_normalized TEXT NOT NULL UNIQUE CHECK(length(trim(username_normalized))>0
+                    AND username_normalized=lower(trim(username_normalized))),
+                  display_name TEXT NOT NULL CHECK(length(trim(display_name))>0),
+                  role TEXT NOT NULL CHECK(role IN ('MANAGER','EMPLOYEE')),
+                  employee_id TEXT UNIQUE CHECK(employee_id IS NULL OR length(trim(employee_id))>0),
+                  disabled INTEGER NOT NULL DEFAULT 0 CHECK(disabled IN (0,1)),
+                  password_algorithm TEXT NOT NULL CHECK(password_algorithm='PBKDF2WithHmacSHA256'),
+                  password_iterations INTEGER NOT NULL CHECK(password_iterations>=600000),
+                  password_salt BLOB NOT NULL CHECK(length(password_salt)>=16),
+                  password_hash BLOB NOT NULL CHECK(length(password_hash)>=32),
+                  created_at TEXT NOT NULL,
+                  updated_at TEXT NOT NULL,
+                  failed_attempts INTEGER NOT NULL DEFAULT 0 CHECK(failed_attempts>=0),
+                  locked_until TEXT,
+                  CHECK((role='EMPLOYEE')=(employee_id IS NOT NULL))
+                )
+                """);
+        execute(c, "PRAGMA user_version=3");
     }
 
     private void compatibility(Connection connection) throws SQLException {
@@ -117,7 +216,8 @@ public final class SqliteRecoveryStore implements RecoveryStore {
     }
 
     private void integrity(Connection connection) throws SQLException {
-        if (!rows(connection, "PRAGMA foreign_key_check").isEmpty()) throw new PersistenceException("Database contains broken foreign-key relationships");
+        var broken = rows(connection, "PRAGMA foreign_key_check");
+        if (!broken.isEmpty()) throw new PersistenceException("Database contains broken foreign-key relationships: " + broken.getFirst());
     }
 
     private RecoveryState load(Connection c) throws SQLException {
@@ -190,7 +290,12 @@ public final class SqliteRecoveryStore implements RecoveryStore {
             saved.add(new RecoveryState.SavedRecovery(recovery, policy, config, inputs, List.copyOf(scoresByOrder.values()), offers, events,Long.parseLong(row.get("source_revision"))));
         }
         var assignments = new ArrayList<Shift>();
-        for (var row : rows(c, "SELECT * FROM assigned_shifts ORDER BY shift_id")) assignments.add(shift(c, row.get("shift_id"), row.get("employee_id")));
+        var manual = new ArrayList<RecoveryState.ManualAssignment>();
+        for (var row : rows(c, "SELECT * FROM assigned_shifts ORDER BY shift_id")) {
+            assignments.add(shift(c, row.get("shift_id"), row.get("employee_id")));
+            if (row.get("source").equals("MANAGER_RECORDED")) manual.add(new RecoveryState.ManualAssignment(row.get("shift_id"), row.get("recovery_id"),
+                    row.get("employee_id"), row.get("manager_id"), instant(row.get("recorded_at")), row.get("reason")));
+        }
         var approvals=new ArrayList<OvertimeApproval>();
         for(var row:rows(c,"SELECT * FROM approvals ORDER BY decided_at,id")) approvals.add(approval(row));
         var sources=new ArrayList<RecoveryState.SourceFacts>();
@@ -203,14 +308,15 @@ public final class SqliteRecoveryStore implements RecoveryStore {
             }
             sources.add(facts);
         }
-        return new RecoveryState(saved, assignments, approvals, sources, instant(metadata.get("last_observed")), Long.parseLong(metadata.get("next_offer_id")));
+        return new RecoveryState(saved, assignments, approvals, sources, instant(metadata.get("last_observed")), Long.parseLong(metadata.get("next_offer_id")), manual);
     }
 
     private void save(Connection c, RecoveryState before, RecoveryState after) throws SQLException {
         var previous = new HashMap<String, RecoveryState.SavedRecovery>();
         before.recoveries().forEach(value -> previous.put(value.recovery().id(), value));
         if (!after.recoveries().stream().map(value -> value.recovery().id()).toList().containsAll(previous.keySet())
-                || !after.assignments().containsAll(before.assignments()) || !after.approvals().containsAll(before.approvals())) throw new PersistenceException("Workflow history, decisions or assignments cannot be removed");
+                || !after.assignments().containsAll(before.assignments()) || !after.approvals().containsAll(before.approvals())
+                || !after.manualAssignments().containsAll(before.manualAssignments())) throw new PersistenceException("Workflow history, decisions or assignments cannot be removed");
         for(var old:before.sources()) {
             if(after.sources().stream().noneMatch(value -> value.employee().id().equals(old.employee().id()) && value.period().equals(old.period()))) throw new PersistenceException("Authoritative source cannot be removed");
         }
@@ -260,9 +366,27 @@ public final class SqliteRecoveryStore implements RecoveryStore {
         for (var shift : after.assignments()) {
             var owner = after.recoveries().stream().filter(value -> value.recovery().shift().id().equals(shift.id())
                     && value.recovery().status() == RecoveryRequest.Status.COVERED).findFirst().orElseThrow();
-            var winner = owner.offers().stream().filter(value -> value.status() == ShiftOffer.Status.ACCEPTED).findFirst().orElseThrow();
-            execute(c, "INSERT OR IGNORE INTO assigned_shifts(shift_id,recovery_id,employee_id,winning_offer_id) VALUES(?,?,?,?)",
-                    shift.id(), owner.recovery().id(), shift.assignedEmployeeId().orElseThrow(), winner.id());
+            var manual = after.manualAssignments().stream().filter(value -> value.shiftId().equals(shift.id())).findFirst();
+            if (manual.isPresent()) {
+                var decision = manual.orElseThrow();
+                execute(c, "INSERT OR IGNORE INTO assigned_shifts(shift_id,recovery_id,employee_id,winning_offer_id,source,manager_id,recorded_at,reason) VALUES(?,?,?,?,?,?,?,?)",
+                        shift.id(), owner.recovery().id(), shift.assignedEmployeeId().orElseThrow(), null, "MANAGER_RECORDED",
+                        decision.managerId(), decision.recordedAt(), decision.reason());
+            } else {
+                var winner = owner.offers().stream().filter(value -> value.status() == ShiftOffer.Status.ACCEPTED).findFirst().orElseThrow();
+                execute(c, "INSERT OR IGNORE INTO assigned_shifts(shift_id,recovery_id,employee_id,winning_offer_id,source) VALUES(?,?,?,?,?)",
+                        shift.id(), owner.recovery().id(), shift.assignedEmployeeId().orElseThrow(), winner.id(), "ACCEPTED_OFFER");
+            }
+            var stored = one(c, "SELECT * FROM assigned_shifts WHERE shift_id=?", shift.id());
+            if (!stored.get("recovery_id").equals(owner.recovery().id())
+                    || !stored.get("employee_id").equals(shift.assignedEmployeeId().orElseThrow())
+                    || !stored.get("source").equals(manual.isPresent() ? "MANAGER_RECORDED" : "ACCEPTED_OFFER")
+                    || (manual.isEmpty() && !stored.get("winning_offer_id").equals(owner.offers().stream()
+                        .filter(value -> value.status() == ShiftOffer.Status.ACCEPTED).findFirst().orElseThrow().id()))
+                    || (manual.isPresent() && (!stored.get("manager_id").equals(manual.orElseThrow().managerId())
+                        || !stored.get("recorded_at").equals(manual.orElseThrow().recordedAt().toString())
+                        || !stored.get("reason").equals(manual.orElseThrow().reason()))))
+                throw new PersistenceException("Stored assignment conflicts with current recovery decision");
         }
         for (var saved : after.recoveries()) {
             var old = previous.get(saved.recovery().id());

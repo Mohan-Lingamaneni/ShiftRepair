@@ -1,176 +1,119 @@
 package com.shiftrepair.controller;
 
+import com.shiftrepair.application.*;
+import com.shiftrepair.model.*;
 import javafx.beans.property.SimpleStringProperty;
-import javafx.beans.property.StringProperty;
-import javafx.collections.FXCollections;
-import javafx.collections.ObservableList;
-import javafx.collections.transformation.FilteredList;
 import javafx.fxml.FXML;
-import javafx.scene.control.ComboBox;
-import javafx.scene.control.Label;
-import javafx.scene.control.TableCell;
-import javafx.scene.control.TableColumn;
-import javafx.scene.control.TableView;
-import javafx.scene.control.TextField;
+import javafx.scene.Node;
+import javafx.scene.control.*;
+import java.util.*;
 
-public class EmployeesController {
-
-    @FXML
-    private TextField searchField;
-    @FXML
-    private ComboBox<String> roleFilter;
-    @FXML
-    private TableView<EmployeeRow> employeeTable;
-    @FXML
-    private TableColumn<EmployeeRow, String> employeeColumn;
-    @FXML
-    private TableColumn<EmployeeRow, String> roleColumn;
-    @FXML
-    private TableColumn<EmployeeRow, String> availabilityColumn;
-    @FXML
-    private TableColumn<EmployeeRow, String> hoursColumn;
-    @FXML
-    private TableColumn<EmployeeRow, String> skillsColumn;
-    @FXML
-    private TableColumn<EmployeeRow, String> statusColumn;
-    @FXML
-    private Label selectedEmployee;
-    @FXML
-    private Label selectedRole;
-    @FXML
-    private Label selectedAvailability;
-    @FXML
-    private Label selectedHours;
-    @FXML
-    private Label selectedSkills;
-    @FXML
-    private Label selectedEmploymentStatus;
-    @FXML
-    private Label skillMatch;
-    @FXML
-    private Label availableForShift;
-    @FXML
-    private Label overtimeRisk;
-    @FXML
-    private Label eligibleForShift;
-
-    private final ObservableList<EmployeeRow> employees = FXCollections.observableArrayList(
-            new EmployeeRow("Jordan Lee", "Cashier", "Available", "24", "Cashier, Register", "Active", "Yes", "Yes", "No", "Yes"),
-            new EmployeeRow("Priya Patel", "Barista", "Available", "28", "Barista, Register", "Active", "Yes", "Yes", "No", "Yes"),
-            new EmployeeRow("Sarah Martinez", "Cashier", "Called Out", "32", "Cashier, Register", "Active", "Yes", "No", "No", "No"),
-            new EmployeeRow("Marcus Johnson", "Shift Lead", "Available", "36", "Shift Lead, Cashier, Register", "Active", "Yes", "Yes", "No", "Yes"),
-            new EmployeeRow("Emily Chen", "Stock Associate", "Available", "20", "Stock, Inventory", "Active", "No", "Yes", "No", "No"),
-            new EmployeeRow("Avery Thompson", "Cashier", "Unavailable", "30", "Cashier, Register", "Active", "Yes", "No", "No", "No"),
-            new EmployeeRow("Noah Williams", "Stock Associate", "Available", "26", "Stock, Inventory", "Active", "No", "Yes", "No", "No")
-    );
-
-    @FXML
-    private void initialize() {
-        employeeColumn.setCellValueFactory(cell -> cell.getValue().employee());
-        roleColumn.setCellValueFactory(cell -> cell.getValue().role());
-        availabilityColumn.setCellValueFactory(cell -> cell.getValue().availability());
-        hoursColumn.setCellValueFactory(cell -> cell.getValue().hours());
-        skillsColumn.setCellValueFactory(cell -> cell.getValue().skills());
-        statusColumn.setCellValueFactory(cell -> cell.getValue().employmentStatus());
-        availabilityColumn.setCellFactory(column -> statusCell("status-availability-"));
-        statusColumn.setCellFactory(column -> statusCell("status-employment-"));
-
-        FilteredList<EmployeeRow> filteredEmployees = new FilteredList<>(employees, employee -> true);
-        searchField.textProperty().addListener((observable, previous, current) -> updateFilter(filteredEmployees));
-        roleFilter.getItems().setAll("All Roles", "Cashier", "Barista", "Shift Lead", "Stock Associate");
-        roleFilter.getSelectionModel().selectFirst();
-        roleFilter.valueProperty().addListener((observable, previous, current) -> updateFilter(filteredEmployees));
-        employeeTable.setItems(filteredEmployees);
-        employeeTable.getSelectionModel().selectedItemProperty().addListener(
-                (observable, previous, selected) -> updateDetails(selected));
-        employeeTable.getSelectionModel().selectFirst();
+public class EmployeesController extends BackendScreen {
+    @FXML private Node page;
+    @FXML private TextField searchField;
+    @FXML private ComboBox<String> roleFilter;
+    @FXML private TableView<OperationsSnapshot.EmployeeItem> employeeTable;
+    @FXML private TableColumn<OperationsSnapshot.EmployeeItem,String> employeeColumn,roleColumn,availabilityColumn,hoursColumn,skillsColumn,statusColumn;
+    @FXML private Label selectedEmployee,selectedRole,selectedAvailability,selectedHours,selectedActualHours,selectedSkills,
+            selectedEmploymentStatus,sourceNotice,verificationNotice,approvalNotice,feedback;
+    private OperationsSnapshot snapshot;
+    private boolean rendering;
+    @FXML private Button addEmployeeButton, editEmployeeButton, recordHoursButton;
+    @FXML private void initialize() {
+        employeeColumn.setCellValueFactory(c -> text(c.getValue().employee().name()));
+        roleColumn.setCellValueFactory(c -> text(c.getValue().roles().isBlank() ? "Not recorded" : c.getValue().roles()));
+        availabilityColumn.setCellValueFactory(c -> text(CoverageText.availability(c.getValue().employee(), snapshot.asOf())));
+        hoursColumn.setCellValueFactory(c -> text(DisplayText.hours(c.getValue().scheduledHours())));
+        skillsColumn.setCellValueFactory(c -> text(c.getValue().qualifications().isBlank() ? "Not recorded" : c.getValue().qualifications()));
+        statusColumn.setCellValueFactory(c -> text(c.getValue().employee().status()==Employee.EmploymentStatus.ACTIVE?"Active":"Inactive"));
+        List.of(employeeColumn,roleColumn,availabilityColumn,hoursColumn,skillsColumn,statusColumn).forEach(PresentationCells::wrap);
+        PresentationCells.badge(statusColumn);
+        employeeTable.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
+        employeeTable.setPlaceholder(new Label("No matching employees."));
+        searchField.textProperty().addListener((o,a,b) -> { if (!rendering) { context.employeeSearch=b; applyFilter(); } });
+        roleFilter.valueProperty().addListener((o,a,b) -> { if (!rendering) { context.employeeRole=b; applyFilter(); } });
+        employeeTable.getSelectionModel().selectedItemProperty().addListener((o,a,b) -> details(b));
     }
-
-    private TableCell<EmployeeRow, String> statusCell(String prefix) {
-        return new TableCell<>() {
-            @Override
-            protected void updateItem(String value, boolean empty) {
-                super.updateItem(value, empty);
-                getStyleClass().removeAll("status-success", "status-danger", "status-neutral");
-                setText(empty ? null : value);
-                if (!empty) {
-                    if (prefix.equals("status-availability-")) {
-                        getStyleClass().add(value.equals("Available") ? "status-success"
-                                : value.equals("Called Out") ? "status-danger" : "status-neutral");
-                    } else {
-                        getStyleClass().add("status-success");
-                    }
-                }
-            }
-        };
+    private SimpleStringProperty text(String value) { return new SimpleStringProperty(value); }
+    protected Node root() { return page; }
+    protected Label message() { return feedback; }
+    protected void refresh() { runRefresh(() -> context.service.operations(), this::render); }
+    private void render(OperationsSnapshot data) {
+        snapshot=data; rendering=true;
+        try {
+            searchField.setText(context.employeeSearch);
+            var roles=new ArrayList<String>(); roles.add("All roles");
+            data.employees().stream().flatMap(e -> e.employee().qualifications().stream())
+                    .map(EmployeeQualification::qualification).filter(q -> q.type()==Qualification.Type.ROLE)
+                    .map(Qualification::code).distinct().sorted().forEach(roles::add);
+            roleFilter.getItems().setAll(roles);
+            roleFilter.setValue(roles.contains(context.employeeRole)?context.employeeRole:"All roles");
+        } finally { rendering=false; }
+        boolean local = !context.service.demoMode();
+        for (var button : List.of(addEmployeeButton, editEmployeeButton, recordHoursButton)) { button.setVisible(local); button.setManaged(local); }
+        sourceNotice.setText(DisplayText.sourceNotice(data));
+        // Keep the existing allocation; per-employee verification warnings remain visible below.
+        sourceNotice.setVisible(!context.service.developmentMode());
+        applyFilter();
     }
-
-    private void updateFilter(FilteredList<EmployeeRow> filteredEmployees) {
-        String search = searchField.getText() == null ? "" : searchField.getText().trim().toLowerCase();
-        String selectedRole = roleFilter.getValue();
-        filteredEmployees.setPredicate(employee ->
-                employee.employee().get().toLowerCase().contains(search)
-                        && (selectedRole == null || selectedRole.equals("All Roles")
-                        || employee.role().get().equals(selectedRole)));
-        if (!filteredEmployees.isEmpty()) {
-            employeeTable.getSelectionModel().selectFirst();
-        } else {
-            updateDetails(null);
-        }
+    private void applyFilter() {
+        if(snapshot==null) return;
+        var selected=employeeTable.getSelectionModel().getSelectedItem();
+        String id=selected==null?context.directoryEmployeeId:selected.employee().id();
+        var rows=snapshot.filterEmployees(searchField.getText(),roleFilter.getValue());
+        employeeTable.getItems().setAll(rows);
+        rows.stream().filter(e -> e.employee().id().equals(id)).findFirst()
+                .ifPresentOrElse(employeeTable.getSelectionModel()::select, () -> employeeTable.getSelectionModel().selectFirst());
+        details(employeeTable.getSelectionModel().getSelectedItem());
     }
-
-    private void updateDetails(EmployeeRow employee) {
-        if (employee == null) {
+    private void details(OperationsSnapshot.EmployeeItem row) {
+        editEmployeeButton.setDisable(row == null);
+        recordHoursButton.setDisable(row == null);
+        if (row==null) {
+            selectedEmployee.setText("No employee selected");
+            for (var label:List.of(selectedRole,selectedAvailability,selectedHours,selectedActualHours,selectedSkills,selectedEmploymentStatus,verificationNotice,approvalNotice)) label.setText("—");
             return;
         }
-        selectedEmployee.setText(employee.employee().get());
-        selectedRole.setText(employee.role().get());
-        selectedAvailability.setText(employee.availability().get());
-        selectedHours.setText(employee.hours().get());
-        selectedSkills.setText(employee.skills().get());
-        selectedEmploymentStatus.setText(employee.employmentStatus().get());
-        skillMatch.setText(employee.skillMatch().get());
-        availableForShift.setText(employee.availableForShift().get());
-        overtimeRisk.setText(employee.overtimeRisk().get());
-        eligibleForShift.setText(employee.eligibleForShift().get());
+        context.directoryEmployeeId=row.employee().id();
+        selectedEmployee.setText(row.employee().name());
+        selectedRole.setText(row.roles().isBlank()?"Role not recorded":row.roles());
+        String availability=row.employee().availability().windows().stream()
+                .map(w -> DisplayText.deadline(w.start())+" – "+DisplayText.deadline(w.end()))
+                .collect(java.util.stream.Collectors.joining("\n"));
+        selectedAvailability.setText(availability.isBlank()?"No availability declared":availability);
+        selectedHours.setText(DisplayText.hours(row.scheduledHours()));
+        selectedActualHours.setText(DisplayText.hours(row.actualHours()));
+        selectedSkills.setText(row.qualifications().isBlank()?"No qualifications recorded":row.qualifications());
+        selectedEmploymentStatus.setText(row.employee().status()==Employee.EmploymentStatus.ACTIVE?"Active":"Inactive");
+        verificationNotice.setText(switch(row.sourceStatus()) {
+            case VERIFIED -> "Hours verified";
+            case STALE -> "Hours need updating — totals unavailable";
+            case MISSING -> "Hours information missing — totals unavailable";
+            case CONFLICTING -> "Hours records need manager review";
+        } + (row.verifiedThrough()==null?"":"\nLast verified through "+DisplayText.deadline(row.verifiedThrough())));
+        verificationNotice.setTooltip(new Tooltip("Company workweek: " + DisplayText.deadline(row.period().start()) + " – "
+                + DisplayText.deadline(row.period().end()) + "\nHours are manually checked against records; schedules do not prove hours worked."));
+        approvalNotice.setText(row.pendingApprovals()+" active recoveries awaiting overtime review; "+row.decisionRecords()
+                +" recorded manager decisions. This is not an approval or a current eligibility determination.");
     }
-
-    private static class EmployeeRow {
-        private final StringProperty employee;
-        private final StringProperty role;
-        private final StringProperty availability;
-        private final StringProperty hours;
-        private final StringProperty skills;
-        private final StringProperty employmentStatus;
-        private final StringProperty skillMatch;
-        private final StringProperty availableForShift;
-        private final StringProperty overtimeRisk;
-        private final StringProperty eligibleForShift;
-
-        private EmployeeRow(String employee, String role, String availability, String hours,
-                            String skills, String employmentStatus, String skillMatch,
-                            String availableForShift, String overtimeRisk, String eligibleForShift) {
-            this.employee = new SimpleStringProperty(employee);
-            this.role = new SimpleStringProperty(role);
-            this.availability = new SimpleStringProperty(availability);
-            this.hours = new SimpleStringProperty(hours);
-            this.skills = new SimpleStringProperty(skills);
-            this.employmentStatus = new SimpleStringProperty(employmentStatus);
-            this.skillMatch = new SimpleStringProperty(skillMatch);
-            this.availableForShift = new SimpleStringProperty(availableForShift);
-            this.overtimeRisk = new SimpleStringProperty(overtimeRisk);
-            this.eligibleForShift = new SimpleStringProperty(eligibleForShift);
-        }
-
-        private StringProperty employee() { return employee; }
-        private StringProperty role() { return role; }
-        private StringProperty availability() { return availability; }
-        private StringProperty hours() { return hours; }
-        private StringProperty skills() { return skills; }
-        private StringProperty employmentStatus() { return employmentStatus; }
-        private StringProperty skillMatch() { return skillMatch; }
-        private StringProperty availableForShift() { return availableForShift; }
-        private StringProperty overtimeRisk() { return overtimeRisk; }
-        private StringProperty eligibleForShift() { return eligibleForShift; }
+    @FXML private void addEmployee() {
+        run(() -> context.service.local().records(), data -> LocalForms.employee(page, null, data)
+                .ifPresent(value -> run(() -> context.service.local().saveEmployee(value, null), saved -> refresh())));
+    }
+    @FXML private void editEmployee() {
+        var row = employeeTable.getSelectionModel().getSelectedItem();
+        if (row != null) run(() -> context.service.local().records(), data -> LocalForms.employee(page, row.employee(), data)
+                .ifPresent(value -> run(() -> context.service.local().saveEmployee(value, row.employee()), saved -> refresh())));
+    }
+    @FXML private void recordHours() {
+        var row = employeeTable.getSelectionModel().getSelectedItem(); if (row == null) return;
+        run(() -> context.service.local().records(), data -> {
+            if (data.settings() == null) { feedback.setText("Set company hours policy in Schedule first."); return; }
+            var period = data.settings().period(snapshot.asOf());
+            LocalForms.hours(page, row.employee().name(), period).ifPresent(value -> run(() -> {
+                context.service.local().recordHours(row.employee().id(), period, value.actual(), value.through());
+                return true;
+            }, saved -> refresh()));
+        });
     }
 }

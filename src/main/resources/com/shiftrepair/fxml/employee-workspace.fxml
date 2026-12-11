@@ -1,0 +1,114 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<BorderPane fx:id="root" styleClass="app-shell" xmlns="http://javafx.com/javafx/23.0.1"
+            xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.shiftrepair.controller.EmployeeWorkspaceController">
+    <left><VBox styleClass="sidebar">
+        <Label text="ShiftRepair" styleClass="sidebar-title" />
+        <Button fx:id="overviewButton" text="Overview" onAction="#showOverview" styleClass="nav-button" />
+        <Button fx:id="scheduleButton" text="My Schedule" onAction="#showSchedule" styleClass="nav-button" />
+        <Button fx:id="offersButton" text="Shift Offers" onAction="#showOffers" styleClass="nav-button" />
+        <Button fx:id="detailsButton" text="My Details" onAction="#showDetails" styleClass="nav-button" />
+    </VBox></left>
+    <top><HBox alignment="CENTER_LEFT" spacing="12" styleClass="header">
+        <padding><Insets top="20" right="28" bottom="20" left="28" /></padding>
+        <Label fx:id="pageTitle" text="Overview" styleClass="header-title" />
+        <Pane HBox.hgrow="ALWAYS" />
+        <Button fx:id="themeToggleButton" text="☀" onAction="#toggleTheme" styleClass="theme-toggle-button" />
+        <MenuButton fx:id="accountMenu" text="Account" styleClass="theme-toggle-button">
+            <items><MenuItem text="Log out" onAction="#logout" /></items>
+        </MenuButton>
+    </HBox></top>
+    <center><ScrollPane fx:id="contentScroll" fitToWidth="true" hbarPolicy="NEVER" styleClass="dashboard-scroll,connected-scroll">
+        <content><StackPane alignment="TOP_CENTER" styleClass="page-root,connected-canvas">
+            <VBox maxWidth="1120" spacing="18" styleClass="connected-page,employee-workspace">
+                <Label fx:id="feedback" wrapText="true" styleClass="detail-label,employee-feedback" />
+                <VBox fx:id="overviewPage" spacing="18">
+                    <VBox spacing="5"><Label fx:id="profileName" styleClass="page-title" />
+                        <Label fx:id="overviewEmployment" styleClass="page-subtitle" /></VBox>
+                    <VBox spacing="12" styleClass="section-card,card">
+                        <Label text="Your next shift" styleClass="section-title" />
+                        <Label fx:id="nextShift" wrapText="true" styleClass="detail-value,employee-next-shift" />
+                        <Button text="View my schedule" onAction="#showSchedule" styleClass="secondary-button" />
+                    </VBox>
+                    <HBox spacing="18" styleClass="employee-summary-row">
+                        <VBox spacing="8" styleClass="section-card,card" HBox.hgrow="ALWAYS">
+                            <Label text="Upcoming shifts" styleClass="section-title" />
+                            <Label fx:id="upcomingCount" styleClass="employee-summary-number" />
+                            <Label text="Assigned shifts that have not started" styleClass="detail-label" wrapText="true" />
+                        </VBox>
+                        <VBox spacing="8" styleClass="section-card,card" HBox.hgrow="ALWAYS">
+                            <Label text="Offers awaiting your response" styleClass="section-title" wrapText="true" />
+                            <Label fx:id="pendingCount" styleClass="employee-summary-number" />
+                            <Button text="View shift offers" onAction="#showOffers" styleClass="primary-button" />
+                        </VBox>
+                    </HBox>
+                </VBox>
+                <VBox fx:id="schedulePage" spacing="18" visible="false" managed="false">
+                    <VBox spacing="5"><Label text="My Schedule" styleClass="page-title" />
+                        <Label text="Your assigned shifts in store local time" styleClass="page-subtitle" /></VBox>
+                    <HBox alignment="CENTER_LEFT" spacing="10" styleClass="employee-date-controls">
+                        <Button text="Previous day" onAction="#previousDay" styleClass="secondary-button" />
+                        <DatePicker fx:id="scheduleDaySelector" />
+                        <Button text="Next day" onAction="#nextDay" styleClass="secondary-button" />
+                    </HBox>
+                    <VBox spacing="12" styleClass="section-card,card">
+                        <Label fx:id="scheduleCount" styleClass="section-title" />
+                        <VBox fx:id="scheduleRows" spacing="8" />
+                    </VBox>
+                </VBox>
+                <VBox fx:id="offersPage" spacing="18" visible="false" managed="false">
+                    <VBox spacing="5"><Label text="Shift Offers" styleClass="page-title" />
+                        <Label text="Review coverage requests and respond before their saved deadlines" wrapText="true" styleClass="page-subtitle" /></VBox>
+                    <FlowPane fx:id="offerRows" hgap="10" vgap="10" />
+                    <Label fx:id="offerEmpty" text="No shift offers for you right now." styleClass="detail-label,employee-empty" wrapText="true" />
+                    <VBox fx:id="offerDetail" spacing="15" visible="false" managed="false"
+                          styleClass="section-card,card,coverage-offer-card,incoming-offer">
+                        <HBox alignment="CENTER_LEFT" spacing="12">
+                            <Label text="Incoming Shift Offer" styleClass="section-title" />
+                            <Label fx:id="offerStatus" styleClass="status-badge,status-warning" />
+                        </HBox>
+                        <VBox spacing="9" styleClass="shift-detail-panel">
+                            <Label fx:id="offerRole" styleClass="recovery-employee" wrapText="true" />
+                            <Label fx:id="offerDate" styleClass="detail-value,offer-date" />
+                            <Label fx:id="offerTime" styleClass="detail-value,offer-time" wrapText="true" />
+                            <Label fx:id="offerLocation" styleClass="detail-label" />
+                        </VBox>
+                        <Label fx:id="offerMessage" wrapText="true" styleClass="detail-label" />
+                        <Label fx:id="countdown" styleClass="offer-countdown,detail-value" />
+                        <Label fx:id="deadline" wrapText="true" styleClass="detail-label" />
+                        <HBox spacing="12">
+                            <Button fx:id="acceptButton" text="Accept shift" onAction="#acceptOffer" styleClass="success-button" />
+                            <Button fx:id="declineButton" text="Decline" onAction="#declineOffer" styleClass="secondary-button" />
+                        </HBox>
+                    </VBox>
+                </VBox>
+                <VBox fx:id="detailsPage" spacing="18" visible="false" managed="false">
+                    <VBox spacing="5"><Label text="My Details" styleClass="page-title" />
+                        <Label text="Your recorded information is read only" styleClass="page-subtitle" /></VBox>
+                    <VBox spacing="12" styleClass="section-card,card">
+                        <Label fx:id="detailsName" styleClass="section-title" />
+                        <Label fx:id="detailsStatus" styleClass="detail-label" />
+                    </VBox>
+                    <HBox spacing="18" styleClass="employee-details-row">
+                        <VBox spacing="12" styleClass="section-card,card" HBox.hgrow="ALWAYS">
+                            <Label text="Roles, skills and certifications" styleClass="section-title" wrapText="true" />
+                            <Label fx:id="qualifications" wrapText="true" styleClass="detail-label" />
+                            <Label text="Declared availability" styleClass="section-title" />
+                            <Label fx:id="availability" wrapText="true" styleClass="detail-label" />
+                        </VBox>
+                        <VBox spacing="12" styleClass="section-card,card" HBox.hgrow="ALWAYS">
+                            <Label text="Scheduled hours" styleClass="section-title" />
+                            <Label fx:id="scheduledHours" wrapText="true" styleClass="detail-label" />
+                            <Label text="Checked work hours" styleClass="section-title" />
+                            <Label fx:id="hours" wrapText="true" styleClass="detail-label" />
+                            <Label text="Company hours policy" styleClass="section-title" />
+                            <Label fx:id="policy" wrapText="true" styleClass="detail-label" />
+                        </VBox>
+                    </HBox>
+                </VBox>
+            </VBox>
+        </StackPane></content>
+    </ScrollPane></center>
+</BorderPane>

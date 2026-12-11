@@ -1,489 +1,162 @@
 package com.shiftrepair.controller;
 
+import com.shiftrepair.application.*;
+import com.shiftrepair.service.*;
 import com.shiftrepair.model.ShiftOffer;
-import com.shiftrepair.model.ShiftOffer.Status;
-import javafx.animation.KeyFrame;
-import javafx.animation.Timeline;
 import javafx.fxml.FXML;
 import javafx.scene.Node;
-import javafx.scene.control.Button;
-import javafx.scene.control.Label;
-import javafx.scene.control.ToggleButton;
-import javafx.scene.layout.FlowPane;
-import javafx.scene.layout.VBox;
-import javafx.util.Duration;
+import javafx.scene.control.*;
+import javafx.scene.layout.*;
+import java.time.Duration;
+import java.util.Map;
 
-import java.time.Instant;
-import java.time.LocalDate;
-import java.time.LocalTime;
-import java.time.format.DateTimeFormatter;
-import java.util.List;
-import java.util.Locale;
-import java.util.Objects;
-import java.util.UUID;
-import java.util.function.Consumer;
-
-public class IncomingShiftOfferController {
-
-    private static final DateTimeFormatter DATE_FORMAT =
-            DateTimeFormatter.ofPattern(
-                    "EEE, MMM d, yyyy", Locale.US
-            );
-
-    private static final DateTimeFormatter TIME_FORMAT =
-            DateTimeFormatter.ofPattern("h:mm a", Locale.US);
-
-    // Keeps the demo offer when navigating between pages.
-    // This resets when the application closes.
-    private static ShiftOffer demoOffer = createDemoOffer();
-
-    @FXML private VBox offerCard;
-    @FXML private VBox offerContent;
-    @FXML private VBox emptyState;
-    @FXML private VBox reasonsBox;
-    @FXML private VBox confirmationBox;
-
+public class IncomingShiftOfferController extends BackendScreen {
+    @FXML private Node page;
+    @FXML private Label offerHeading, feedback;
+    private Map<String, String> names = Map.of();
+    @FXML private VBox offerCard, offerContent, emptyState, confirmationBox;
     @FXML private FlowPane responseActions;
+    @FXML private Label offerStatus, employeeName, shiftDate, shiftTime, shiftDuration, role, locationLabel,
+            originalEmployee, timeRemaining, deadlineHint, responseMessage, confirmationSummary, demoLabel;
 
-    @FXML private Label offerStatus;
-    @FXML private Label employeeName;
-    @FXML private Label shiftDate;
-    @FXML private Label shiftTime;
-    @FXML private Label shiftDuration;
-    @FXML private Label role;
-    @FXML private Label locationLabel;
-    @FXML private Label originalEmployee;
-    @FXML private Label coverageScore;
-    @FXML private Label timeRemaining;
-    @FXML private Label deadlineHint;
-    @FXML private Label responseMessage;
-    @FXML private Label confirmationSummary;
-    @FXML private Label demoLabel;
-
-    @FXML private ToggleButton reasonsToggle;
-
-    @FXML private Button acceptButton;
-    @FXML private Button declineButton;
-    @FXML private Button confirmAcceptButton;
-    @FXML private Button doneButton;
-    @FXML private Button resetButton;
-    @FXML private Button scheduleButton;
-
-    private ShiftOffer offer;
-    private Timeline countdown;
-
-    private boolean demoMode = true;
+    @FXML private Button acceptButton, declineButton, confirmAcceptButton, doneButton, backButton;
+    private RecoveryView.Offer offer;
+    private com.shiftrepair.model.RecoveryRequest.Status recoveryStatus;
     private boolean confirming;
-
-    private Runnable onViewSchedule;
+    private String outcome;
     private Runnable onBack;
+    private String coveringFor;
+    private javafx.animation.Timeline countdown;
 
-    private Consumer<ShiftOffer> onResponse =
-            completedOffer -> { };
-
-    @FXML
-    private void initialize() {
-        countdown = new Timeline(
-                new KeyFrame(
-                        Duration.seconds(1),
-                        event -> refreshOffer()
-                )
-        );
-
-        countdown.setCycleCount(Timeline.INDEFINITE);
-
-        // Stop this view's timer when it leaves the scene.
-        // Returning uses the original expiration timestamp.
-        offerCard.sceneProperty().addListener(
-                (observable, oldScene, newScene) -> {
-                    countdown.stop();
-                    confirming = false;
-
-                    if (newScene != null) {
-                        refreshOffer();
-                        startCountdown();
-                    }
-                }
-        );
-
-        showOffer(demoOffer);
+    @FXML private void initialize() {
+        countdown = new javafx.animation.Timeline(new javafx.animation.KeyFrame(javafx.util.Duration.seconds(1), e -> updateCountdown()));
+        countdown.setCycleCount(javafx.animation.Timeline.INDEFINITE);
+        page.sceneProperty().addListener((o, before, after) -> { countdown.stop(); if (after != null) countdown.play(); });
+        show(confirmationBox, false);
+        show(offerContent, false);
+        show(emptyState, true);
+        acceptButton.setDisable(true);
+        declineButton.setDisable(true);
+        demoLabel.setText(workspaceLabel());
     }
-
-    @FXML
-    private void acceptShift() {
-        refreshOffer();
-
-        if (!isPending()) {
-            return;
+    protected Node root() { return page; }
+    protected Label message() { return feedback; }
+    protected void refresh() {
+        String employee = context.employeeId, id = context.offerId;
+        if (employee == null || id == null) {
+            responseMessage.setText("Select an employee offer first."); return;
         }
-
-        confirming = true;
-
-        confirmationSummary.setText(
-                offer.getRole() + " · " + offer.getLocation()
-                        + "\n"
-                        + DATE_FORMAT.format(offer.getDate())
-                        + " · "
-                        + shiftTimeText()
-        );
-
-        renderState(Instant.now());
-        confirmAcceptButton.requestFocus();
+        runRefresh(() -> new OfferData(context.service.employee(employee), context.service.manager()), data -> {
+            var snapshot = data.snapshot();
+            names = DisplayText.names(data.manager());
+            offer = snapshot.offers().stream().filter(o -> o.id().equals(id)).findFirst().orElse(null);
+            coveringFor = offer == null ? null : CoverageText.originalEmployees(data.manager()).get(offer.shift().id());
+            recoveryStatus = offer == null ? null : snapshot.recoveryStatuses().get(offer.recoveryId());
+            render();
+        });
     }
-
-    @FXML
-    private void confirmAcceptance() {
-        if (confirming) {
-            respond(Status.ACCEPTED);
-        }
-    }
-
-    @FXML
-    private void cancelAcceptance() {
-        confirming = false;
-        refreshOffer();
-
-        if (isPending()) {
-            acceptButton.requestFocus();
-        }
-    }
-
-    @FXML
-    private void declineShift() {
-        respond(Status.DECLINED);
-    }
-
-    private void respond(Status response) {
-        if (offer == null) {
-            return;
-        }
-
-        ShiftOffer respondingOffer = offer;
-        Status previous = respondingOffer.getStatus();
-        Instant now = Instant.now();
-
-        // Checks the deadline again before recording a response.
-        respondingOffer.respond(response, now);
-
-        confirming = false;
-        renderState(now);
-
-        if (previous == Status.PENDING
-                && respondingOffer.getStatus() != Status.PENDING) {
-            onResponse.accept(respondingOffer);
-        }
-    }
-
-    private void refreshOffer() {
-        Instant now = Instant.now();
-        ShiftOffer current = offer;
-
-        boolean justExpired =
-                current != null && current.expireIfNeeded(now);
-
-        renderState(now);
-
-        if (justExpired) {
-            onResponse.accept(current);
-        }
-    }
-
-    private void renderState(Instant now) {
-        boolean pending = isPending();
-
-        if (!pending) {
-            countdown.stop();
-            confirming = false;
-        }
-
+    private void render() {
+        demoLabel.setText(workspaceLabel());
         show(offerContent, offer != null);
         show(emptyState, offer == null);
         show(offerStatus, offer != null);
-
-        show(demoLabel, demoMode);
-        show(resetButton, demoMode);
-        show(scheduleButton, onViewSchedule != null);
-
-        show(responseActions, !confirming);
+        show(backButton, true);
+        if (offer == null) { confirming = false; return; }
+        boolean pending = DisplayText.actionable(offer, recoveryStatus, java.time.Instant.now());
+        if (!pending) confirming = false;
         show(confirmationBox, confirming);
-        show(doneButton, offer != null && !pending);
-
-        acceptButton.setDisable(!pending || confirming);
-        declineButton.setDisable(!pending || confirming);
-        confirmAcceptButton.setDisable(!pending || !confirming);
-
-        if (offer == null) {
-            return;
-        }
-
-        offerStatus.getStyleClass().removeAll(
-                "status-warning",
-                "status-success",
-                "status-danger",
-                "status-neutral"
-        );
-
+        show(responseActions, pending && !confirming);
+        show(doneButton, !pending);
+        show(backButton, pending);
         show(deadlineHint, pending);
-
-        switch (offer.getStatus()) {
-            case PENDING -> {
-                setStatus("Pending Response", "status-warning");
-
-                long seconds = offer.getRemainingSeconds(now);
-
-                timeRemaining.setText(
-                        String.format(
-                                Locale.US,
-                                "%02d:%02d",
-                                seconds / 60,
-                                seconds % 60
-                        )
-                );
-
-                deadlineHint.setText(
-                        seconds <= 60
-                                ? "One minute or less to respond"
-                                : "Time left to respond"
-                );
-
-                responseMessage.setText(
-                        confirming
-                                ? "Review the shift below before confirming."
-                                : "Choose whether you can cover this shift."
-                );
-            }
-
-            case ACCEPTED -> {
-                setStatus("Accepted", "status-success");
-                timeRemaining.setText("Response received");
-                responseMessage.setText(
-                        "You accepted this shift offer."
-                );
-            }
-
-            case DECLINED -> {
-                setStatus("Declined", "status-danger");
-                timeRemaining.setText("Response received");
-                responseMessage.setText(
-                        "You declined this shift offer."
-                );
-            }
-
-            case EXPIRED -> {
-                setStatus("Expired", "status-danger");
-                timeRemaining.setText("00:00");
-                responseMessage.setText(
-                        "This offer expired. You can no longer respond."
-                );
-            }
+        acceptButton.setDisable(!pending);
+        declineButton.setDisable(!pending);
+        confirmAcceptButton.setDisable(!pending || !confirming);
+        offerStatus.setText(DisplayText.offerStatus(offer.status()));
+        offerHeading.setText(offer.status() == ShiftOffer.Status.ACCEPTED ? "Shift Accepted" : "Incoming Shift Offer");
+        offerStatus.getStyleClass().removeAll("status-warning", "status-success", "status-danger", "status-neutral");
+        offerStatus.getStyleClass().add(pending ? "status-warning" : offer.status() == ShiftOffer.Status.ACCEPTED ? "status-success" : "status-neutral");
+        employeeName.setText("For " + DisplayText.employee(offer.employeeId(), names));
+        role.setText(DisplayText.role(offer.shift()));
+        shiftDate.setText(DisplayText.date(offer.shift()));
+        shiftTime.setText(DisplayText.times(offer.shift()));
+        long minutes = Duration.between(offer.shift().window().start(), offer.shift().window().end()).toMinutes();
+        shiftDuration.setText(minutes / 60 + " hr" + (minutes % 60 == 0 ? "" : " " + minutes % 60 + " min"));
+        locationLabel.setText(offer.shift().locationId());
+        originalEmployee.setText(coveringFor == null ? "Times shown in store local time" : "Covering for " + coveringFor);
+        timeRemaining.setText(pending ? "Respond by " + DisplayText.deadline(offer.expiresAt())
+                : offer.status() == ShiftOffer.Status.ACCEPTED ? "Assignment confirmed" : DisplayText.offerStatus(offer.status()));
+        deadlineHint.setText(pending ? DisplayText.responseWindow(offer) + " · Respond by "
+                + DisplayText.deadline(offer.expiresAt()) + " · Available until claimed" : "");
+        responseMessage.setText(outcome != null ? outcome : switch (offer.status()) {
+            case ACCEPTED -> "You have successfully been assigned this shift.";
+            case DECLINED -> "You declined this offer.";
+            case EXPIRED -> "This offer expired and can no longer be accepted.";
+            case CLOSED -> recoveryStatus == com.shiftrepair.model.RecoveryRequest.Status.COVERED
+                    ? "This shift is already covered."
+                    : recoveryStatus == com.shiftrepair.model.RecoveryRequest.Status.CANCELLED
+                    ? "Your manager cancelled the coverage request."
+                    : recoveryStatus == com.shiftrepair.model.RecoveryRequest.Status.CLOSED_UNFILLED
+                    ? "Your manager closed this recovery without coverage."
+                    : "This offer is no longer available. Contact your manager if you need help.";
+            case PENDING -> "Choose whether you can cover this shift.";
+        });
+        responseMessage.getStyleClass().removeAll("assignment-success", "response-message");
+        responseMessage.getStyleClass().add(offer.status() == ShiftOffer.Status.ACCEPTED ? "assignment-success" : "detail-label");
+        DevelopmentDiagnostics.offer(offer);
+        updateCountdown();
+    }
+    private void updateCountdown() {
+        if (offer == null || offer.status() != ShiftOffer.Status.PENDING) return;
+        var now = java.time.Instant.now();
+        boolean actionable = DisplayText.actionable(offer, recoveryStatus, now);
+        timeRemaining.setText(actionable ? DisplayText.countdown(offer.expiresAt(), now)
+                : !now.isBefore(offer.expiresAt()) ? "Expired" : "Response deadline passed or offer withdrawn");
+        deadlineHint.setText(DisplayText.responseWindow(offer) + " · Respond by "
+                + DisplayText.deadline(offer.expiresAt()) + " · Available until claimed");
+        if (!actionable) {
+            acceptButton.setDisable(true); declineButton.setDisable(true); confirmAcceptButton.setDisable(true);
+            confirming = false; show(confirmationBox, false); show(responseActions, false);
         }
+        // This timer only changes presentation. The backend alone expires offers and commits responses.
     }
-
-    private void setStatus(String text, String styleClass) {
-        offerStatus.setText(text);
-        offerStatus.getStyleClass().add(styleClass);
+    private String workspaceLabel() {
+        if (context != null && context.service.developmentMode()) return "Development sample data";
+        return context != null && context.service.demoMode() ? "Synthetic demo data"
+                : "Local employee view · selection is not a secure sign-in";
     }
-
-    @FXML
-    private void toggleReasons() {
-        boolean expanded = reasonsToggle.isSelected();
-
-        show(reasonsBox, expanded);
-
-        reasonsToggle.setText(
-                "Why you were selected " + (expanded ? "▾" : "▸")
-        );
-
-        reasonsToggle.setAccessibleText(
-                expanded
-                        ? "Hide selection reasons"
-                        : "Show selection reasons"
-        );
+    @FXML private void acceptShift() {
+        if (offer == null || offer.status() != ShiftOffer.Status.PENDING) return;
+        confirming = true;
+        confirmationSummary.setText(DisplayText.shift(offer.shift()) + "\n" + offer.shift().locationId());
+        render();
     }
-
-    @FXML
-    private void dismissOffer() {
-        if (offer == null || isPending()) {
-            return;
-        }
-
-        if (demoMode) {
-            demoOffer = null;
-        }
-
-        showOffer(null);
+    @FXML private void confirmAcceptance() { if (confirming) respond(true); }
+    @FXML private void cancelAcceptance() { confirming = false; render(); }
+    @FXML private void declineShift() {
+        if (offer == null || offer.status() != ShiftOffer.Status.PENDING) return;
+        var dialog = Dialogs.confirmation(offerCard, "Decline shift offer",
+                "Decline this offer? It will no longer be available to accept.", "Decline offer", true);
+        if (dialog.showAndWait().orElse(javafx.scene.control.ButtonType.CANCEL) == javafx.scene.control.ButtonType.OK) respond(false);
     }
-
-    @FXML
-    private void resetDemo() {
-        if (!demoMode) {
-            return;
-        }
-
-        showOffer(resetDemoOffer());
+    private void respond(boolean accept) {
+        if (offer == null || offer.status() != ShiftOffer.Status.PENDING) return;
+        String employee = context.employeeId, id = offer.id();
+        run(() -> {
+            var result = context.service.respond(employee, id, accept);
+            return new Response(result, context.service.employee(employee));
+        }, response -> {
+            confirming = false;
+            outcome = DisplayText.result(response.result());
+            offer = response.snapshot().offers().stream().filter(o -> o.id().equals(id)).findFirst().orElse(null);
+            recoveryStatus = offer == null ? null : response.snapshot().recoveryStatuses().get(offer.recoveryId());
+            render();
+        });
     }
-
-    @FXML
-    private void viewSchedule() {
-        if (onViewSchedule != null) {
-            onViewSchedule.run();
-        }
-    }
-
-    @FXML
-    private void backToEmployeeView() {
-        if (onBack != null) {
-            onBack.run();
-        }
-    }
-
-    private void showOffer(ShiftOffer nextOffer) {
-        countdown.stop();
-
-        offer = nextOffer;
-        confirming = false;
-
-        reasonsToggle.setSelected(false);
-        toggleReasons();
-        reasonsBox.getChildren().clear();
-
-        if (offer != null) {
-            employeeName.setText(
-                    "Offer for " + offer.getEmployee()
-            );
-
-            role.setText(offer.getRole());
-
-            shiftDate.setText(
-                    DATE_FORMAT.format(offer.getDate())
-            );
-
-            shiftTime.setText(shiftTimeText());
-
-            long minutes = offer.getDuration().toMinutes();
-
-            shiftDuration.setText(
-                    minutes % 60 == 0
-                            ? (minutes / 60) + "-hour shift"
-                            : (minutes / 60) + " hr "
-                            + (minutes % 60) + " min shift"
-            );
-
-            locationLabel.setText(
-                    "Location: " + offer.getLocation()
-            );
-
-            originalEmployee.setText(
-                    "Covering for " + offer.getOriginalEmployee()
-            );
-            coverageScore.setText("Coverage score: " + offer.getCoverageScore());
-
-            // Display only reasons supplied with this offer.
-            for (String reason :
-                    offer.getSelectionReasons()
-                            .stream()
-                            .limit(3)
-                            .toList()) {
-
-                Label label = new Label("• " + reason);
-
-                label.getStyleClass().add("detail-label");
-                label.setWrapText(true);
-                label.setMaxWidth(Double.MAX_VALUE);
-
-                reasonsBox.getChildren().add(label);
-            }
-        }
-
-        show(
-                reasonsToggle,
-                !reasonsBox.getChildren().isEmpty()
-        );
-
-        refreshOffer();
-        startCountdown();
-    }
-
-    private boolean isPending() {
-        return offer != null
-                && offer.getStatus() == Status.PENDING;
-    }
-
-    private void startCountdown() {
-        if (offerCard.getScene() != null && isPending()) {
-            countdown.playFromStart();
-        }
-    }
-
-    private String shiftTimeText() {
-        return TIME_FORMAT.format(offer.getStartTime())
-                + " - "
-                + TIME_FORMAT.format(offer.getEndTime())
-                + (
-                offer.getEndDate().equals(offer.getDate())
-                        ? ""
-                        : " (next day)"
-        );
-    }
-
-    private static void show(Node node, boolean visible) {
-        node.setVisible(visible);
-        node.setManaged(visible);
-    }
-
-    // The recovery teammate can connect shared mock logic here.
-    // This notification is not a database-save confirmation.
-    public void setOnResponse(Consumer<ShiftOffer> handler) {
-        onResponse = Objects.requireNonNull(handler);
-    }
-
-    // Supply a shared offer, or null when there is no offer.
-    public void setOffer(ShiftOffer offer) {
-        demoMode = false;
-        showOffer(offer);
-    }
-
-    // The navigation teammate connects the employee schedule here.
-    public void setOnViewSchedule(Runnable handler) {
-        onViewSchedule = handler;
-        show(scheduleButton, handler != null);
-    }
-
-    public ShiftOffer getOffer() {
-        return offer;
-    }
-
-    public static ShiftOffer getDemoOffer() {
-        return demoOffer;
-    }
-
-    public static ShiftOffer resetDemoOffer() {
-        demoOffer = createDemoOffer();
-        return demoOffer;
-    }
-
-    public void setOnBack(Runnable handler) {
-        onBack = Objects.requireNonNull(handler);
-    }
-
-    // Sample data for the frontend demonstration.
-    private static ShiftOffer createDemoOffer() {
-        return new ShiftOffer(
-                "DEMO-" + UUID.randomUUID(),
-                "Jordan Lee",
-                "Sarah Martinez",
-                "Cashier",
-                "Main Store",
-                LocalDate.now().plusDays(1),
-                LocalTime.of(16, 0),
-                LocalTime.of(22, 0),
-                92,
-                Instant.now().plusSeconds(300),
-                List.of(
-                        "Available during these hours",
-                        "Qualified for the Cashier role",
-                        "Within your weekly hour limit"
-                )
-        );
-    }
+    private record Response(RecoveryService.Result result, ApplicationService.EmployeeSnapshot snapshot) { }
+    private record OfferData(ApplicationService.EmployeeSnapshot snapshot, ApplicationService.ManagerSnapshot manager) { }
+    @FXML private void dismissOffer() { backToEmployeeView(); }
+    @FXML private void backToEmployeeView() { if (onBack != null) onBack.run(); }
+    public void setOnBack(Runnable handler) { onBack = handler; }
+    private static void show(Node node, boolean visible) { node.setVisible(visible); node.setManaged(visible); }
 }

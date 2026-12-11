@@ -55,7 +55,7 @@ class ScoringEngineTest {
     }
 
     private ScoringConfig only(Factor selected, Duration buffer) {
-        return new ScoringConfig(selected == Factor.AVAILABILITY_FIT ? number("100") : BigDecimal.ZERO,
+        return new ScoringConfig(BigDecimal.ZERO,
                 selected == Factor.WORKLOAD_BALANCE ? number("100") : BigDecimal.ZERO,
                 selected == Factor.FAIRNESS_HISTORY ? number("100") : BigDecimal.ZERO,
                 selected == Factor.RESPONSE_HISTORY ? number("100") : BigDecimal.ZERO, buffer, config.historyLookback());
@@ -100,13 +100,15 @@ class ScoringEngineTest {
     void provisionalWeightsAndExactExplainedTotal() {
         var result = engine.score(candidate("employee-a", "18"), config);
         assertEquals(ELIGIBLE, result.eligibility().status());
-        assertNumber("82", result.overallScore().orElseThrow());
+        assertNumber("73", result.overallScore().orElseThrow());
         var workload = factor(result, Factor.WORKLOAD_BALANCE);
         assertNumber("40", workload.score()); // Actual 18 + target 6 -> 24 / 40.
-        assertNumber("12", workload.contribution());
-        assertNumber("30", factor(result, Factor.AVAILABILITY_FIT).weight());
-        assertNumber("25", factor(result, Factor.FAIRNESS_HISTORY).weight());
-        assertNumber("15", factor(result, Factor.RESPONSE_HISTORY).weight());
+        assertNumber("18", workload.contribution());
+        assertNumber("45", workload.weight());
+        assertNumber("35", factor(result, Factor.FAIRNESS_HISTORY).weight());
+        assertNumber("20", factor(result, Factor.RESPONSE_HISTORY).weight());
+        assertEquals(3, result.factors().size());
+        assertTrue(result.factors().stream().noneMatch(f -> f.factor() == Factor.AVAILABILITY_FIT));
         assertEquals(0, result.overallScore().get().compareTo(result.factors().stream()
                 .map(ScoringResult.FactorScore::contribution).reduce(BigDecimal.ZERO, BigDecimal::add)));
         assertTrue(result.factors().stream().allMatch(value -> !value.explanation().isBlank()));
@@ -136,7 +138,7 @@ class ScoringEngineTest {
 
     @Test
     void decimalWeightsAreAcceptedWhenTheySumExactlyTo100() {
-        var weights = new ScoringConfig(number("0.1"), number("0.2"), number("49.7"), number("50"), Duration.ZERO, Duration.ofDays(28));
+        var weights = new ScoringConfig(BigDecimal.ZERO, number("0.2"), number("49.8"), number("50"), Duration.ZERO, Duration.ofDays(28));
         var result = engine.score(candidate("a", "18"), weights);
         assertNumber("99.88", result.overallScore().orElseThrow());
     }
@@ -161,68 +163,55 @@ class ScoringEngineTest {
     }
 
     @Test
-    void noBufferPreferenceGivesEqualAvailabilityCreditWithoutInventingDifferences() {
+    void availabilityIsMandatoryButDoesNotDifferentiateEligibleScores() {
         var broad = candidate("a", "18");
         var exact = availability(candidate("b", "18"), List.of(target.window()));
-        var one = factor(engine.score(broad, config), Factor.AVAILABILITY_FIT);
-        var two = factor(engine.score(exact, config), Factor.AVAILABILITY_FIT);
-        assertNumber("100", one.score());
-        assertEquals(one, two);
-        assertEquals(DataStatus.NOT_DIFFERENTIATED, one.dataStatus());
+        var partial = availability(candidate("c", "18"), List.of(new TimeWindow(target.window().start(),
+                target.window().end().minusSeconds(1))));
+        assertEquals(engine.score(broad, config).overallScore(), engine.score(exact, config).overallScore());
+        assertTrue(engine.score(broad, config).factors().stream().noneMatch(f -> f.factor() == Factor.AVAILABILITY_FIT));
+        assertEquals(INELIGIBLE, engine.score(partial, config).eligibility().status());
+        assertTrue(engine.score(partial, config).overallScore().isEmpty());
     }
 
     @Test
-    void optionalBufferMeasuresSurroundingFlexibilityNotPassFailAvailability() {
-        var preference = only(Factor.AVAILABILITY_FIT, Duration.ofHours(1));
-        var exact = availability(candidate("a", "18"), List.of(target.window()));
-        var half = availability(candidate("b", "18"), List.of(new TimeWindow(target.window().start().minusSeconds(1800),
-                target.window().end().plusSeconds(1800))));
-        var broad = candidate("c", "18");
-        assertEquals(ELIGIBLE, engine.score(exact, preference).eligibility().status());
-        assertNumber("0", engine.score(exact, preference).overallScore().orElseThrow());
-        assertNumber("50", engine.score(half, preference).overallScore().orElseThrow());
-        assertNumber("100", engine.score(broad, preference).overallScore().orElseThrow());
+    void legacyDefaultConfigurationUsesNewWeightsWithoutRewritingSavedConfiguration() {
+        var saved = new ScoringConfig(number("30"), number("30"), number("25"), number("15"),
+                Duration.ofHours(1), Duration.ofDays(28));
+        var score = engine.score(candidate("a", "18"), saved);
+        assertEquals(saved, new ScoringConfig(number("30"), number("30"), number("25"), number("15"),
+                Duration.ofHours(1), Duration.ofDays(28)));
+        assertNumber("73", score.overallScore().orElseThrow());
+        assertEquals(3, score.factors().size());
+        assertEquals(config, saved.withoutAvailability());
     }
 
     @Test
-    void bufferMergesUnorderedAdjacentAndOverlappingWindowsWithoutDoubleCredit() {
-        var start = target.window().start();
-        var end = target.window().end();
-        var request = availability(candidate("a", "18"), List.of(
-                new TimeWindow(start.minusSeconds(7200), start.minusSeconds(3600)),
-                new TimeWindow(end, end.plusSeconds(3600)),
-                new TimeWindow(start.minusSeconds(3600), end), target.window()));
-        assertNumber("100", engine.score(request, only(Factor.AVAILABILITY_FIT, Duration.ofHours(1)))
-                .overallScore().orElseThrow());
+    void customLegacyWeightsRedistributeOnlyRemainingFactors() {
+        var saved = new ScoringConfig(number("20"), number("40"), number("30"), number("10"),
+                Duration.ZERO, Duration.ofDays(28));
+        var effective = saved.withoutAvailability();
+        assertNumber("50", effective.workloadWeight());
+        assertNumber("37.5", effective.fairnessWeight());
+        assertNumber("12.5", effective.responseWeight());
+        assertEquals(3, engine.score(candidate("a", "18"), saved).factors().size());
     }
 
     @Test
-    void disconnectedAvailabilityDoesNotProvideBufferCredit() {
-        var request = availability(candidate("a", "18"), List.of(target.window(),
-                new TimeWindow(target.window().start().minusSeconds(7200), target.window().start().minusSeconds(1))));
-        assertNumber("0", engine.score(request, only(Factor.AVAILABILITY_FIT, Duration.ofHours(1)))
-                .overallScore().orElseThrow());
-    }
-
-    @Test
-    void assignmentCommitmentsClipBufferCreditWithoutCreatingExtraHours() {
-        var request = candidate("a", "18");
-        var input = request.eligibility();
-        var commitments = List.of(
-                shift("before", "2026-10-23T20:30:00Z", "2026-10-23T21:00:00Z", "a"),
-                shift("after", "2026-10-24T03:30:00Z", "2026-10-24T04:00:00Z", "a"));
-        request = new ScoringRequest(new EligibilityRequest(input.employee(), target, commitments,
-                new WorkHourSummary("a", PERIOD, number("1"), number("18")), policy, List.of(), NOW, NOW), Optional.empty());
-        var result = engine.score(request, only(Factor.AVAILABILITY_FIT, Duration.ofHours(1)));
-        assertNumber("25", result.overallScore().orElseThrow());
-        assertNumber("25", result.eligibility().projectedHours().orElseThrow()); // 18+1+6, no buffer counted as work.
-    }
-
-    @Test
-    void bufferDoesNotCreditAlreadyElapsedTime() {
-        target = shift("coverage-1", "2026-10-23T15:00:00Z", "2026-10-23T21:00:00Z", null);
-        assertNumber("50", engine.score(candidate("a", "18"), only(Factor.AVAILABILITY_FIT, Duration.ofHours(1)))
-                .overallScore().orElseThrow());
+    void historicalFourFactorResultRemainsReadableWithoutEnteringNewScoring() {
+        var eligible = engine.score(candidate("a", "18"), config).eligibility();
+        var historical = List.of(
+                new ScoringResult.FactorScore(Factor.AVAILABILITY_FIT, number("100"), number("30"), number("30"),
+                        DataStatus.NOT_DIFFERENTIATED, "Historical availability credit"),
+                new ScoringResult.FactorScore(Factor.WORKLOAD_BALANCE, number("40"), number("30"), number("12"),
+                        DataStatus.AVAILABLE, "Historical workload credit"),
+                new ScoringResult.FactorScore(Factor.FAIRNESS_HISTORY, number("100"), number("25"), number("25"),
+                        DataStatus.MISSING_HISTORY, "Historical fairness credit"),
+                new ScoringResult.FactorScore(Factor.RESPONSE_HISTORY, number("100"), number("15"), number("15"),
+                        DataStatus.MISSING_HISTORY, "Historical response credit"));
+        assertNumber("82", new ScoringResult("a", eligible, Optional.of(number("82")), historical).overallScore().orElseThrow());
+        assertTrue(engine.score(candidate("a", "18"), config).factors().stream()
+                .noneMatch(f -> f.factor() == Factor.AVAILABILITY_FIT));
     }
 
     @Test
@@ -341,12 +330,12 @@ class ScoringEngineTest {
 
     @Test
     void changingWeightsPredictablyChangesRanking() {
-        var lightButNarrow = availability(candidate("a", "0"), List.of(target.window()));
-        var loadedButFlexible = candidate("b", "30");
-        var candidates = List.of(loadedButFlexible, lightButNarrow);
-        assertEquals("a", engine.rank(candidates, only(Factor.WORKLOAD_BALANCE, Duration.ofHours(1)))
+        var lighterWithOffers = history(candidate("a", "0"), List.of(offer("recent", "missed")), List.of());
+        var loadedWithoutHistory = candidate("b", "30");
+        var candidates = List.of(loadedWithoutHistory, lighterWithOffers);
+        assertEquals("a", engine.rank(candidates, only(Factor.WORKLOAD_BALANCE, Duration.ZERO))
                 .eligibleCandidates().getFirst().employeeId());
-        assertEquals("b", engine.rank(candidates, only(Factor.AVAILABILITY_FIT, Duration.ofHours(1)))
+        assertEquals("b", engine.rank(candidates, only(Factor.FAIRNESS_HISTORY, Duration.ZERO))
                 .eligibleCandidates().getFirst().employeeId());
     }
 
@@ -437,8 +426,8 @@ class ScoringEngineTest {
         var request = history(candidate("a", "18"), List.of(offer("1", "timely"), offer("2", "late")), List.of());
         var result = engine.score(request, config);
         assertNumber("33.333333", factor(result, Factor.FAIRNESS_HISTORY).score());
-        assertNumber("8.33333325", factor(result, Factor.FAIRNESS_HISTORY).contribution());
-        assertNumber("57.83333325", result.overallScore().orElseThrow());
+        assertNumber("11.66666655", factor(result, Factor.FAIRNESS_HISTORY).contribution());
+        assertNumber("39.66666655", result.overallScore().orElseThrow());
     }
 
     @Test
@@ -532,10 +521,10 @@ class ScoringEngineTest {
     }
 
     @ParameterizedTest
-    @EnumSource(Factor.class)
+    @EnumSource(value = Factor.class, names = {"WORKLOAD_BALANCE", "FAIRNESS_HISTORY", "RESPONSE_HISTORY"})
     void everyFactorCanBeUsedAloneWithOtherWeightsDisabled(Factor selected) {
         var result = engine.score(candidate("a", "18"), only(selected, Duration.ZERO));
-        assertEquals(4, result.factors().size());
+        assertEquals(3, result.factors().size());
         assertNumber("100", factor(result, selected).weight());
         assertEquals(1, result.factors().stream().filter(value -> value.weight().signum() > 0).count());
     }

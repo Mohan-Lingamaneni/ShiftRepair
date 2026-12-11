@@ -101,10 +101,14 @@ It accepts genuine already-recorded `OvertimeApproval` information through the e
 eligibility snapshots and runs the existing engines. Newly fully eligible candidates
 receive offers; pending offers for removed/ineligible/conditional candidates close.
 Conditional candidates retain scores and reasons but never receive claimable offers.
-The service does not auto-approve, manufacture approvals, or provide an approval-entry
-UI. An approval recording/authorization UI is deferred; the backend re-evaluation path
-for valid recorded approval is functional. Expired, insufficient or still-pending
-approval fails the acceptance recheck.
+The service does not auto-approve or manufacture approvals. The operational manager UI
+records approval decisions separately; an approved decision alone does not broadcast.
+Expired, insufficient or still-pending approval fails the acceptance recheck.
+
+The operational application also uses `recheck` for routine record maintenance. It
+updates candidate results and closes pending offers that fail current eligibility,
+without creating offers for newly eligible people. Only the explicit manager-confirmed
+`reevaluate` path can broadcast additional offers.
 
 The eligibility verification cutoff and freshness rules remain in force. Acceptance
 does **not** replace `verifiedThrough` with the current time or pretend old actual

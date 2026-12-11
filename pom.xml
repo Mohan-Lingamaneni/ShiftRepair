@@ -13,6 +13,8 @@
         <maven.compiler.release>23</maven.compiler.release>
         <javafx.version>23.0.2</javafx.version>
         <jackson.version>2.18.3</jackson.version>
+        <shiftrepair.dev.new>false</shiftrepair.dev.new>
+        <shiftrepair.presentation>false</shiftrepair.presentation>
     </properties>
 
     <dependencies>
@@ -76,4 +78,24 @@
             </plugin>
         </plugins>
     </build>
+    <profiles>
+        <profile>
+            <id>development</id>
+            <build><plugins><plugin>
+                <groupId>org.openjfx</groupId><artifactId>javafx-maven-plugin</artifactId>
+                <configuration><options>
+                    <option>-Dshiftrepair.mode=development</option>
+                    <option>-Dshiftrepair.dev.new=${shiftrepair.dev.new}</option>
+                    <option>-Dshiftrepair.presentation=${shiftrepair.presentation}</option>
+                </options></configuration>
+            </plugin></plugins></build>
+        </profile>
+        <profile>
+            <id>normal</id>
+            <build><plugins><plugin>
+                <groupId>org.openjfx</groupId><artifactId>javafx-maven-plugin</artifactId>
+                <configuration><options><option>-Dshiftrepair.mode=operational</option></options></configuration>
+            </plugin></plugins></build>
+        </profile>
+    </profiles>
 </project>

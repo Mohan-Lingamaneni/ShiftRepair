@@ -1,4 +1,28 @@
 /* Warm light theme */
+.app-shell {
+    -sr-canvas: #ECE7DC;
+    -sr-surface: #FFFFFF;
+    -sr-surface-alt: #F5F1E8;
+    -sr-border: #D6D1C7;
+    -sr-text: #20242B;
+    -sr-muted: #5F655F;
+    -sr-accent: #2F8F83;
+    -sr-focus: #176B68;
+    -sr-error: #A33A34;
+}
+.app-shell .connected-page .list-view,
+.app-shell .connected-page .list-cell { -fx-background-color: #FFFFFF; -fx-text-fill: #20242B; }
+.app-shell .connected-page .list-cell:odd { -fx-background-color: #F5F1E8; }
+.app-shell .connected-page .date-picker,
+.app-shell .connected-page .date-picker > .arrow-button { -fx-background-color: #FFFFFF; -fx-border-color: #C7C2B8; }
+.app-shell .connected-page .assignment-success { -fx-background-color: #DDEDE5; -fx-text-fill: #176B4D; }
+.app-shell .connected-page .table-value { -fx-text-fill: #20242B; }
+.app-shell .connected-page .titled-pane > .title,
+.candidate-dialog .titled-pane > .title { -fx-background-color: #ECE7DC; }
+.app-shell .connected-page .titled-pane > .content,
+.candidate-dialog .titled-pane > .content { -fx-background-color: #FFFFFF; }
+.app-shell .connected-page .titled-pane > .title > .text,
+.candidate-dialog .titled-pane > .title > .text { -fx-fill: #20242B; }
 .app-shell,
 .dashboard-scroll,
 .dashboard-scroll > .viewport,
@@ -46,6 +70,9 @@
     -fx-border-color: #3A424C;
     -fx-text-fill: #F5F1E8;
 }
+
+.app-shell .menu-button.theme-toggle-button > .label { -fx-text-fill: #F5F1E8; }
+.app-shell .sidebar .detail-label { -fx-text-fill: #C9C2B5; }
 
 .theme-toggle-button:hover {
     -fx-background-color: #343C46;
@@ -254,3 +281,7 @@
 .flow-arrow {
     -fx-text-fill: #6F746F;
 }
+.local-entry .header-panel { -fx-background-color: #ECE7DD; }
+.local-entry .header-panel .label, .local-entry .check-box { -fx-text-fill: #10263A; }
+.local-entry .text-area { -fx-text-fill: #10263A; -fx-control-inner-background: #FFFFFF; -fx-background-color: #FFFFFF; -fx-border-color: #C9C2B5; }
+.local-entry .text-area .content { -fx-background-color: #FFFFFF; }

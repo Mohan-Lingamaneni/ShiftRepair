@@ -1,214 +1,58 @@
-<?xml version="1.0" encoding="UTF-8"?>
-
-<?import javafx.scene.control.Button?>
-<?import javafx.scene.control.Label?>
-<?import javafx.scene.control.ToggleButton?>
-<?import javafx.scene.layout.FlowPane?>
-<?import javafx.scene.layout.VBox?>
-
-<VBox fx:id="offerCard"
-      spacing="16.0"
-      minWidth="0.0"
-      xmlns="http://javafx.com/javafx/23.0.1"
-      xmlns:fx="http://javafx.com/fxml/1"
-      fx:controller="com.shiftrepair.controller.IncomingShiftOfferController"
-      styleClass="section-card, card, coverage-offer-card, incoming-offer">
-
-    <Button text="Back to Employee View"
-            onAction="#backToEmployeeView"
-            styleClass="back-button"/>
-
-    <FlowPane hgap="18.0"
-              vgap="10.0"
-              alignment="CENTER_LEFT">
-
-        <Label text="Incoming Shift Offer"
-               styleClass="section-title"
-               wrapText="true"/>
-
-        <Label fx:id="offerStatus"
-               text="Pending Response"
-               styleClass="status-badge, status-warning"/>
-    </FlowPane>
-
-    <Label fx:id="demoLabel"
-           text="Sample offer · Responses are stored for this demo session."
-           styleClass="detail-label"
-           wrapText="true"
-           maxWidth="Infinity"/>
-
-    <VBox fx:id="offerContent"
-          spacing="16.0"
-          minWidth="0.0">
-
-        <VBox spacing="6.0" minWidth="0.0">
-
-            <Label fx:id="employeeName"
-                   text="Offer for Jordan Lee"
-                   styleClass="detail-label"
-                   wrapText="true"/>
-
-            <Label fx:id="role"
-                   text="Cashier"
-                   styleClass="recovery-employee"
-                   wrapText="true"/>
-
-            <Label fx:id="shiftDate"
-                   text="Shift date"
-                   styleClass="detail-value, offer-date"
-                   wrapText="true"/>
-
-            <Label fx:id="shiftTime"
-                   text="4:00 PM - 10:00 PM"
-                   styleClass="detail-value, offer-time"
-                   wrapText="true"/>
-
-            <Label fx:id="shiftDuration"
-                   text="6-hour shift"
-                   styleClass="detail-label"
-                   wrapText="true"/>
-        </VBox>
-
-        <FlowPane hgap="28.0"
-                  vgap="8.0"
-                  alignment="CENTER_LEFT">
-
-            <Label fx:id="locationLabel"
-                   text="Location: Main Store"
-                   styleClass="detail-value"
-                   wrapText="true"/>
-
-            <Label fx:id="originalEmployee"
-                   text="Covering for Sarah Martinez"
-                   styleClass="detail-label"
-                   wrapText="true"/>
-
-            <Label text="Reason: Callout"
-                   styleClass="detail-label"
-                   wrapText="true"/>
-
-            <Label fx:id="coverageScore"
-                   text="Coverage score: 92"
-                   styleClass="detail-value"
-                   wrapText="true"/>
-        </FlowPane>
-
-        <VBox spacing="10.0" minWidth="0.0">
-
-            <ToggleButton fx:id="reasonsToggle"
-                          text="Why you were selected ▸"
-                          onAction="#toggleReasons"
-                          styleClass="secondary-button"
-                          wrapText="true"
-                          maxWidth="Infinity"/>
-
-            <VBox fx:id="reasonsBox"
-                  spacing="8.0"
-                  visible="false"
-                  managed="false"
-                  styleClass="offer-reasons"
-                  minWidth="0.0"/>
-        </VBox>
-
-        <VBox spacing="4.0">
-
-            <Label fx:id="deadlineHint"
-                   text="Time left to respond"
-                   styleClass="detail-label"
-                   wrapText="true"/>
-
-            <Label fx:id="timeRemaining"
-                   text="05:00"
-                   styleClass="detail-value, offer-countdown"
-                   wrapText="true"/>
-
-            <Label fx:id="responseMessage"
-                   text="Choose whether you can cover this shift."
-                   styleClass="detail-label"
-                   wrapText="true"
-                   maxWidth="Infinity"/>
-        </VBox>
-
-        <FlowPane fx:id="responseActions"
-                  hgap="12.0"
-                  vgap="12.0">
-
-            <Button fx:id="acceptButton"
-                    text="Accept Shift"
-                    onAction="#acceptShift"
-                    styleClass="success-button"/>
-
-            <Button fx:id="declineButton"
-                    text="Decline"
-                    onAction="#declineShift"
-                    styleClass="secondary-button"/>
-        </FlowPane>
-
-        <VBox fx:id="confirmationBox"
-              spacing="12.0"
-              visible="false"
-              managed="false"
-              styleClass="offer-reasons"
-              minWidth="0.0">
-
-            <Label text="Accept this shift?"
-                   styleClass="selection-title"
-                   wrapText="true"/>
-
-            <Label fx:id="confirmationSummary"
-                   styleClass="detail-label"
-                   wrapText="true"
-                   maxWidth="Infinity"/>
-
-            <FlowPane hgap="12.0" vgap="10.0">
-
-                <Button fx:id="confirmAcceptButton"
-                        text="Confirm Acceptance"
-                        onAction="#confirmAcceptance"
-                        styleClass="success-button"/>
-
-                <Button fx:id="cancelAcceptButton"
-                        text="Cancel"
-                        onAction="#cancelAcceptance"
-                        styleClass="secondary-button"/>
+<?xml version="1.0" encoding="utf-8"?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<?import javafx.geometry.Insets?>
+<ScrollPane fx:id="page" fitToWidth="true" hbarPolicy="NEVER" styleClass="dashboard-scroll, connected-scroll" xmlns="http://javafx.com/javafx/23.0.1" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.shiftrepair.controller.IncomingShiftOfferController">
+  <content>
+    <StackPane alignment="TOP_CENTER" styleClass="page-root, connected-canvas" minWidth="0.0">
+      <VBox maxWidth="860.0" minWidth="0.0" spacing="18.0" styleClass="connected-page">
+        <Button fx:id="backButton" text="Back to my shifts" onAction="#backToEmployeeView" styleClass="back-button" />
+        <VBox fx:id="offerCard" spacing="12" styleClass="section-card, card, coverage-offer-card, incoming-offer">
+          <FlowPane hgap="16.0" vgap="12.0" alignment="CENTER_LEFT" minWidth="0.0">
+            <Label fx:id="offerHeading" text="Incoming Shift Offer" wrapText="true" styleClass="section-title" />
+            <Label fx:id="offerStatus" text="Loading" styleClass="status-badge, status-warning" wrapText="true" />
+          </FlowPane>
+          <Label fx:id="demoLabel" text="Synthetic demo data" wrapText="true" styleClass="detail-label" />
+          <Label fx:id="feedback" wrapText="true" styleClass="detail-label" />
+          <VBox fx:id="offerContent" spacing="12">
+            <Label fx:id="employeeName" wrapText="true" styleClass="detail-label" />
+            <VBox spacing="10.0" styleClass="offer-reasons, shift-detail-panel">
+              <Label text="SHIFT DETAILS" styleClass="summary-label" wrapText="true" />
+              <Label fx:id="role" wrapText="true" styleClass="recovery-employee" />
+              <Label fx:id="shiftDate" wrapText="true" styleClass="detail-value, offer-date" />
+              <Label fx:id="shiftTime" wrapText="true" styleClass="detail-value, offer-time" />
+              <FlowPane hgap="24.0" vgap="10.0" minWidth="0.0">
+                <Label fx:id="locationLabel" wrapText="true" styleClass="detail-value" />
+                <Label fx:id="shiftDuration" styleClass="detail-label" wrapText="true" />
+              </FlowPane>
+              <Label fx:id="originalEmployee" wrapText="true" styleClass="detail-label" />
+            </VBox>
+            <VBox spacing="8.0">
+              <Label text="Your coverage response" styleClass="selection-title" wrapText="true" />
+              <Label fx:id="responseMessage" wrapText="true" maxWidth="Infinity" styleClass="detail-label" />
+              <Label fx:id="timeRemaining" wrapText="true" styleClass="offer-countdown, detail-value" />
+              <Label fx:id="deadlineHint" wrapText="true" styleClass="detail-label" />
+            </VBox>
+            <FlowPane fx:id="responseActions" hgap="12.0" vgap="12.0" minWidth="0.0">
+              <Button fx:id="acceptButton" text="Accept Shift" onAction="#acceptShift" styleClass="success-button" />
+              <Button fx:id="declineButton" text="Decline" onAction="#declineShift" styleClass="secondary-button" />
             </FlowPane>
+            <VBox fx:id="confirmationBox" spacing="12.0" visible="false" managed="false" styleClass="offer-reasons">
+              <Label text="Accept this shift?" styleClass="selection-title" wrapText="true" />
+              <Label fx:id="confirmationSummary" wrapText="true" styleClass="detail-label" />
+              <FlowPane hgap="12.0" vgap="12.0" minWidth="0.0">
+                <Button fx:id="confirmAcceptButton" text="Confirm Acceptance" onAction="#confirmAcceptance" styleClass="success-button" />
+                <Button text="Cancel" onAction="#cancelAcceptance" styleClass="secondary-button" />
+              </FlowPane>
+            </VBox>
+            <Button fx:id="doneButton" text="Back to my shifts" onAction="#dismissOffer" visible="false" managed="false" styleClass="primary-button" />
+          </VBox>
+          <VBox fx:id="emptyState" spacing="10.0" visible="false" managed="false" styleClass="offer-empty-state">
+            <Label text="No offer selected" styleClass="section-title" wrapText="true" />
+            <Label text="Choose an active or historical offer in Employee View." wrapText="true" styleClass="detail-label" />
+          </VBox>
         </VBox>
-
-        <Button fx:id="doneButton"
-                text="Done"
-                onAction="#dismissOffer"
-                styleClass="secondary-button"
-                visible="false"
-                managed="false"/>
-    </VBox>
-
-    <VBox fx:id="emptyState"
-          spacing="8.0"
-          visible="false"
-          managed="false"
-          styleClass="offer-empty-state">
-
-        <Label text="No pending offers"
-               styleClass="recovery-employee"
-               wrapText="true"/>
-
-        <Label text="Your next shift offer will appear here."
-               styleClass="detail-label"
-               wrapText="true"/>
-    </VBox>
-
-    <FlowPane hgap="12.0" vgap="12.0">
-
-        <Button fx:id="scheduleButton"
-                text="View My Schedule"
-                onAction="#viewSchedule"
-                styleClass="secondary-button"
-                visible="false"
-                managed="false"/>
-
-        <Button fx:id="resetButton"
-                text="Reset Demo"
-                onAction="#resetDemo"
-                styleClass="secondary-button"/>
-    </FlowPane>
-</VBox>
+      </VBox>
+    </StackPane>
+  </content>
+</ScrollPane>

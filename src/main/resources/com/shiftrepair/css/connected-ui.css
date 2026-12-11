@@ -1,0 +1,249 @@
+/* Original card treatments, with flexible sizing for database-backed content. */
+.connected-scroll { -fx-min-width: 0; }
+.connected-canvas { -fx-padding: 24px 28px 32px 28px; -fx-min-width: 0; }
+.connected-page { -fx-min-width: 0; -fx-fill-width: true; }
+.connected-page .label { -fx-min-width: 0; }
+.connected-page .detail-value { -fx-alignment: CENTER_LEFT; }
+.connected-page .button { -fx-wrap-text: true; -fx-min-height: 40px; }
+.connected-page .combo-box { -fx-min-width: 0; -fx-pref-height: 42px; }
+.connected-page .combo-box > .list-cell { -fx-font-size: 14px; -fx-padding: 9px 12px; }
+.connected-page .table-view { -fx-fixed-cell-size: -1; }
+.connected-page .table-cell { -fx-padding: 10px 8px; -fx-alignment: CENTER_LEFT; }
+.connected-page .table-value { -fx-font-size: 13px; -fx-wrap-text: true; }
+.connected-page .dashboard-activity-secondary { -fx-font-size: 12px; }
+.connected-page .section-card { -fx-padding: 18px; -fx-min-width: 0; }
+.connected-page .metric-card { -fx-padding: 16px; -fx-pref-height: 96px; -fx-min-width: 0; }
+.connected-page .metric-value { -fx-font-size: 30px; }
+.connected-page .metric-icon {
+    -fx-min-width: 38px; -fx-pref-width: 38px; -fx-max-width: 38px;
+    -fx-min-height: 38px; -fx-pref-height: 38px; -fx-max-height: 38px;
+    -fx-background-radius: 24px;
+}
+.connected-page .metric-icon-shifts { -fx-background-color: #DCEAE6; }
+.connected-page .metric-icon-covered { -fx-background-color: #DDEBDD; }
+.connected-page .metric-icon-active { -fx-background-color: #F5E4C4; }
+.connected-page .metric-icon-alert { -fx-background-color: #F4DADA; }
+.connected-page .active-recovery-card, .connected-page .recovery-selection-card,
+.connected-page .employee-selection-card, .connected-page .employee-profile-card,
+.connected-page .availability-card { -fx-min-width: 0; -fx-max-width: infinity; }
+.connected-page .table-view { -fx-min-width: 0; }
+.connected-page .column-header .label { -fx-wrap-text: true; -fx-text-overrun: clip; }
+.connected-page .column-header { -fx-pref-height: 48px; }
+.connected-page .table-cell .status-badge { -fx-font-size: 11px; -fx-padding: 5px 7px; }
+.connected-page .identity-toolbar { -fx-padding: 0 0 2px 0; }
+.connected-page .coverage-offer-card { -fx-border-width: 1px 1px 1px 4px; -fx-border-color: #2C9A8D; }
+.connected-page .flow-step { -fx-padding: 10px 12px; -fx-max-width: infinity; }
+.connected-selection { -fx-padding: 18px; }
+.connected-page .incoming-offer { -fx-padding: 22px; }
+.employee-workspace .employee-summary-number { -fx-font-size: 30px; -fx-font-weight: 600; -fx-text-fill: -sr-text; }
+.employee-workspace .employee-next-shift { -fx-font-size: 16px; -fx-line-spacing: 3px; }
+.employee-workspace .employee-empty { -fx-padding: 18px; -fx-background-color: -sr-surface; -fx-border-color: -sr-border; -fx-background-radius: 8px; -fx-border-radius: 8px; }
+.employee-workspace .employee-shift-row { -fx-padding: 13px 4px; -fx-border-color: transparent transparent -sr-border transparent; }
+.employee-workspace .employee-offer-choice { -fx-background-color: -sr-surface; -fx-border-color: -sr-border; -fx-background-radius: 8px; -fx-border-radius: 8px; -fx-padding: 12px 15px; -fx-alignment: CENTER_LEFT; -fx-text-fill: -sr-text; -fx-min-height: 62px; }
+.employee-workspace .employee-offer-choice:hover { -fx-border-color: -sr-accent; }
+.employee-workspace .employee-offer-choice.selected { -fx-border-color: -sr-accent; -fx-border-width: 1px 1px 1px 4px; }
+.employee-workspace .employee-feedback { -fx-padding: 9px 12px; -fx-background-color: -sr-surface; -fx-border-color: -sr-border; -fx-background-radius: 6px; -fx-border-radius: 6px; }
+.employee-workspace .employee-summary-row > .section-card,
+.employee-workspace .employee-details-row > .section-card { -fx-min-width: 0; -fx-max-width: infinity; }
+.connected-page .offer-time { -fx-font-size: 24px; }
+.connected-page .assignment-success {
+    -fx-font-size: 18px;
+    -fx-font-weight: bold;
+    -fx-padding: 16px;
+    -fx-background-radius: 10px;
+}
+.candidate-review { -fx-padding: 12px; }
+.candidate-review-card { -fx-padding: 16px; }
+.candidate-dialog .dialog-pane { -fx-padding: 18px; }
+.candidate-dialog .detail-label, .candidate-dialog .detail-value { -fx-min-width: 0; -fx-alignment: CENTER_LEFT; }
+.connected-page .titled-pane > .content, .candidate-dialog .titled-pane > .content { -fx-padding: 12px; }
+
+/* Shared visual foundation. The theme stylesheets provide the looked-up colors. */
+.app-shell .button:focused, .app-shell .combo-box:focused,
+.app-shell .text-field:focused, .app-shell .date-picker:focused,
+.candidate-dialog .button:focused, .candidate-dialog .combo-box:focused,
+.candidate-dialog .text-field:focused {
+    -fx-border-color: -sr-focus;
+    -fx-border-width: 2px;
+}
+.app-shell .table-row-cell:filled:selected,
+.app-shell .list-cell:filled:selected { -fx-border-color: -sr-accent; -fx-border-width: 0 0 0 3px; }
+.candidate-dialog .dialog-pane, .local-entry.dialog-pane { -fx-background-color: -sr-surface; }
+.candidate-dialog .header-panel, .local-entry .header-panel { -fx-border-color: transparent transparent -sr-border transparent; }
+.candidate-dialog .button, .local-entry .button { -fx-min-height: 40px; }
+.candidate-dialog .detail-label, .local-entry .detail-label { -fx-font-size: 13px; }
+.local-entry #entryValidation { -fx-text-fill: -sr-error; -fx-font-weight: bold; }
+.account-dialog.dialog-pane { -fx-background-color: -sr-surface; }
+.account-dialog .account-description { -fx-text-fill: -sr-text; -fx-font-size: 15px; -fx-font-weight: 600; }
+.account-dialog .account-field-label { -fx-text-fill: -sr-text; -fx-font-size: 13px; -fx-font-weight: 600; }
+.account-dialog .account-helper { -fx-text-fill: -sr-muted; -fx-font-size: 12px; }
+.account-dialog .account-validation { -fx-text-fill: -sr-error; -fx-font-size: 12px; -fx-font-weight: 600; }
+.account-dialog .text-field, .account-dialog .password-field {
+    -fx-background-color: -sr-surface-alt; -fx-text-fill: -sr-text;
+    -fx-prompt-text-fill: -sr-muted; -fx-border-color: -sr-border;
+    -fx-border-radius: 6px; -fx-background-radius: 6px; -fx-padding: 9px 11px;
+}
+.account-dialog .text-field:focused, .account-dialog .password-field:focused { -fx-border-color: -sr-focus; -fx-border-width: 2px; }
+.local-entry .form-help, .local-entry .form-row > .label { -fx-text-fill: -sr-muted; }
+.local-entry .text-field, .local-entry .date-picker .text-field { -fx-prompt-text-fill: -sr-muted; }
+.local-entry .date-picker, .local-entry .date-picker .text-field {
+    -fx-background-color: -sr-surface-alt; -fx-text-fill: -sr-text; -fx-border-color: -sr-border;
+}
+.local-entry .combo-box > .arrow-button, .local-entry .date-picker > .arrow-button {
+    -fx-background-color: -sr-surface-alt; -fx-border-color: -sr-border;
+}
+.local-entry .combo-box > .arrow-button > .arrow, .local-entry .date-picker > .arrow-button > .arrow {
+    -fx-background-color: -sr-text;
+}
+.local-entry .form-date-time .combo-box { -fx-min-width: 128px; }
+.local-entry #qualificationName { -fx-min-width: 190px; }
+.local-entry .scroll-bar .track, .candidate-dialog .scroll-bar .track { -fx-background-color: -sr-surface-alt; }
+.local-entry .scroll-bar .thumb, .candidate-dialog .scroll-bar .thumb {
+    -fx-background-color: -sr-border; -fx-background-radius: 8px;
+}
+.local-entry .scroll-bar .increment-button, .local-entry .scroll-bar .decrement-button,
+.candidate-dialog .scroll-bar .increment-button, .candidate-dialog .scroll-bar .decrement-button {
+    -fx-background-color: -sr-surface-alt;
+}
+.local-entry .scroll-bar .increment-arrow, .local-entry .scroll-bar .decrement-arrow,
+.candidate-dialog .scroll-bar .increment-arrow, .candidate-dialog .scroll-bar .decrement-arrow {
+    -fx-background-color: -sr-muted;
+}
+.app-shell .scroll-bar .track { -fx-background-color: -sr-surface-alt; }
+.app-shell .scroll-bar .thumb { -fx-background-color: -sr-border; -fx-background-radius: 8px; }
+.app-shell .scroll-bar .increment-button, .app-shell .scroll-bar .decrement-button {
+    -fx-background-color: -sr-surface-alt;
+}
+.app-shell .scroll-bar .increment-arrow, .app-shell .scroll-bar .decrement-arrow {
+    -fx-background-color: -sr-muted;
+}
+.action-error { -fx-text-fill: -sr-error; -fx-font-weight: bold; -fx-padding: 10px 12px; -fx-background-color: -sr-surface-alt; -fx-background-radius: 6px; -fx-border-color: -sr-error; -fx-border-radius: 6px; }
+.action-dialog { -fx-background-color: -sr-surface; -fx-border-color: -sr-border; -fx-border-width: 1px; -fx-padding: 18px; }
+.action-dialog .header-panel { -fx-background-color: -sr-surface; -fx-border-color: transparent transparent -sr-border transparent; }
+.action-dialog .header-panel .label { -fx-text-fill: -sr-text; -fx-wrap-text: true; }
+.action-dialog .content.label { -fx-wrap-text: true; -fx-text-fill: -sr-text; -fx-padding: 12px 0; }
+.action-dialog .button-bar { -fx-padding: 10px 0 0; }
+.action-dialog .danger-button { -fx-text-fill: -sr-error; -fx-border-color: -sr-error; -fx-background-color: -sr-surface; }
+.action-dialog .button:focused { -fx-border-color: -sr-focus; -fx-border-width: 2px; }
+.local-entry .form-rows { -fx-spacing: 8px; }
+.local-entry .form-row {
+    -fx-padding: 10px;
+    -fx-spacing: 8px;
+    -fx-background-color: -sr-surface-alt;
+    -fx-border-color: -sr-border;
+    -fx-border-width: 1px;
+    -fx-background-radius: 6px;
+    -fx-border-radius: 6px;
+}
+.local-entry .form-date-time { -fx-spacing: 8px; -fx-alignment: CENTER_LEFT; }
+.local-entry .form-row .button { -fx-min-height: 32px; -fx-pref-height: 34px; }
+.local-entry .form-date-time .text-field { -fx-alignment: CENTER_LEFT; }
+
+/* Operations Dashboard: decisions first, daily staffing next, history last. */
+.operations-dashboard { -fx-spacing: 16px; }
+.operations-dashboard .page-title { -fx-font-size: 26px; }
+.operations-dashboard .page-subtitle { -fx-font-size: 13px; }
+.operations-dashboard .section-title { -fx-font-size: 17px; }
+.operations-dashboard .operations-page-heading { -fx-padding: 0 0 2px 0; }
+.operations-dashboard .operations-date { -fx-alignment: CENTER_RIGHT; -fx-font-size: 12px; }
+.operations-dashboard .operations-filter-row { -fx-padding: 0 0 3px 0; }
+.operations-dashboard .operations-setup {
+    -fx-background-color: -sr-surface-alt;
+    -fx-border-color: -sr-border;
+    -fx-border-width: 1px 1px 1px 3px;
+    -fx-padding: 12px 16px;
+    -fx-text-fill: -sr-text;
+}
+.operations-dashboard .operations-priority {
+    -fx-padding: 14px 18px;
+    -fx-background-color: -sr-surface-alt;
+    -fx-border-color: -sr-accent;
+    -fx-border-width: 0 0 0 3px;
+}
+.operations-dashboard .operations-priority.operations-history,
+.operations-dashboard .operations-priority.operations-empty {
+    -fx-background-color: transparent;
+    -fx-border-color: -sr-border;
+    -fx-border-width: 0 0 1px 0;
+    -fx-padding: 8px 0 12px 0;
+}
+.operations-dashboard .operations-priority.operations-history .recovery-employee,
+.operations-dashboard .operations-priority.operations-empty .recovery-employee { -fx-font-size: 14px; -fx-font-weight: normal; }
+.operations-dashboard .operations-priority .section-title { -fx-font-size: 17px; }
+.operations-dashboard .operations-eyebrow { -fx-font-size: 11px; -fx-font-weight: normal; }
+.operations-dashboard .operations-action, .operations-dashboard .operations-small-link { -fx-min-height: 32px; -fx-pref-height: 34px; -fx-padding: 6px 12px; }
+.operations-dashboard .operations-issue-link {
+    -fx-background-color: transparent;
+    -fx-border-color: -sr-border;
+    -fx-border-width: 1px 0 0 0;
+    -fx-text-fill: -sr-text;
+    -fx-alignment: CENTER_LEFT;
+    -fx-padding: 9px 6px;
+    -fx-font-size: 12px;
+}
+.operations-dashboard .operations-issue-link:hover { -fx-background-color: -sr-surface; }
+.operations-dashboard .operations-summary {
+    -fx-background-color: transparent;
+    -fx-border-color: -sr-border;
+    -fx-border-width: 0 0 1px 0;
+}
+.operations-dashboard .dashboard-stat,
+.operations-dashboard .metric-card.dashboard-stat {
+    -fx-background-color: transparent;
+    -fx-border-color: transparent -sr-border transparent transparent;
+    -fx-border-width: 0 1px 0 0;
+    -fx-background-radius: 0;
+    -fx-border-radius: 0;
+    -fx-effect: null;
+    -fx-pref-height: 62px;
+    -fx-min-height: 62px;
+    -fx-max-height: 62px;
+    -fx-padding: 7px 16px;
+    -fx-spacing: 2px;
+}
+.operations-dashboard .metric-card.dashboard-stat-last { -fx-border-width: 0; }
+.operations-dashboard .dashboard-stat .metric-value { -fx-font-size: 21px; -fx-text-fill: -sr-text; }
+.operations-dashboard .dashboard-stat .metric-label { -fx-font-size: 10px; -fx-text-fill: -sr-muted; }
+.operations-dashboard .operations-section {
+    -fx-padding: 0 0 8px 0;
+    -fx-border-color: -sr-border;
+    -fx-border-width: 0 0 1px 0;
+}
+.operations-dashboard .operations-workspace .section-title { -fx-font-size: 17px; }
+.operations-dashboard .list-view, .operations-dashboard .list-cell {
+    -fx-background-color: transparent;
+    -fx-border-color: transparent transparent -sr-border transparent;
+    -fx-text-fill: -sr-text;
+}
+.operations-dashboard .list-view { -fx-padding: 0; -fx-border-width: 0; }
+.operations-dashboard .table-view { -fx-background-color: transparent; -fx-border-width: 0; }
+.operations-dashboard .table-view .column-header-background,
+.operations-dashboard .table-view .column-header { -fx-background-color: -sr-surface-alt; }
+.operations-dashboard .table-view .column-header { -fx-pref-height: 38px; }
+.operations-dashboard .table-view .table-cell { -fx-padding: 7px 10px; -fx-font-size: 12px; }
+.operations-dashboard .table-view .placeholder .label,
+.operations-dashboard .list-view .placeholder .label { -fx-text-fill: -sr-muted; }
+
+/* Scheduling overtime review keeps the exact values in its inputs and service call. */
+.local-entry .overtime-intro { -fx-padding: 0 0 8px 0; }
+.local-entry .overtime-summary {
+    -fx-background-color: -sr-surface-alt;
+    -fx-border-color: -sr-border;
+    -fx-border-width: 1px;
+    -fx-background-radius: 8px;
+    -fx-border-radius: 8px;
+    -fx-padding: 14px;
+    -fx-spacing: 12px;
+}
+.local-entry .overtime-metrics { -fx-spacing: 10px; }
+.local-entry .overtime-metric {
+    -fx-padding: 10px;
+    -fx-background-color: -sr-surface;
+    -fx-border-color: -sr-border;
+    -fx-border-width: 1px;
+    -fx-background-radius: 6px;
+    -fx-border-radius: 6px;
+}
+.local-entry .overtime-metric-value { -fx-font-size: 21px; -fx-font-weight: bold; -fx-text-fill: -sr-text; }
+.local-entry .overtime-required .overtime-metric-value { -fx-text-fill: -sr-accent; }
+.local-entry .overtime-explanation { -fx-font-size: 12px; -fx-text-fill: -sr-muted; }

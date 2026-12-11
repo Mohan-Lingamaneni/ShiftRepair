@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<ScrollPane fx:id="page" fitToWidth="true" hbarPolicy="NEVER" styleClass="dashboard-scroll,connected-scroll"
+            xmlns="http://javafx.com/javafx/23.0.1" xmlns:fx="http://javafx.com/fxml/1"
+            fx:controller="com.shiftrepair.controller.AccountsController">
+    <content><StackPane alignment="TOP_CENTER" styleClass="page-root,connected-canvas">
+        <VBox maxWidth="1120" spacing="18" styleClass="connected-page">
+            <VBox spacing="5"><Label text="Employee accounts" styleClass="page-title" />
+                <Label text="Give existing employees access to their own shifts and offers." styleClass="page-subtitle" /></VBox>
+            <VBox spacing="12" styleClass="section-card,card">
+                <TableView fx:id="accountTable" prefHeight="390" minWidth="0">
+                    <columns>
+                        <TableColumn fx:id="nameColumn" text="Employee" prefWidth="260" />
+                        <TableColumn fx:id="usernameColumn" text="Username" prefWidth="230" />
+                        <TableColumn fx:id="statusColumn" text="Access" prefWidth="170" />
+                    </columns>
+                </TableView>
+                <HBox spacing="10">
+                    <Button fx:id="createButton" text="Create employee login" onAction="#createAccount" styleClass="primary-button" />
+                    <Button fx:id="resetButton" text="Reset password" onAction="#resetPassword" styleClass="secondary-button" />
+                    <Button fx:id="toggleButton" text="Disable access" onAction="#toggleAccess" styleClass="secondary-button" />
+                </HBox>
+                <Label fx:id="feedback" wrapText="true" styleClass="detail-label" />
+            </VBox>
+        </VBox>
+    </StackPane></content>
+</ScrollPane>

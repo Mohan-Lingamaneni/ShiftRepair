@@ -1,144 +1,86 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<?import javafx.geometry.Insets?>
-<?import javafx.scene.control.Button?>
-<?import javafx.scene.control.Label?>
-<?import javafx.scene.control.ScrollPane?>
-<?import javafx.scene.control.TableColumn?>
-<?import javafx.scene.control.TableView?>
-<?import javafx.scene.shape.Circle?>
-<?import javafx.scene.layout.ColumnConstraints?>
-<?import javafx.scene.layout.GridPane?>
-<?import javafx.scene.layout.HBox?>
-<?import javafx.scene.layout.StackPane?>
-<?import javafx.scene.layout.VBox?>
+<?xml version="1.0" encoding="utf-8"?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<ScrollPane fx:id="page" fitToWidth="true" hbarPolicy="NEVER" styleClass="dashboard-scroll, connected-scroll" xmlns="http://javafx.com/javafx/23.0.1" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.shiftrepair.controller.DashboardController">
+  <content>
+    <StackPane alignment="TOP_CENTER" styleClass="page-root, connected-canvas" minWidth="0.0">
+      <VBox maxWidth="1200.0" minWidth="0.0" spacing="16.0" styleClass="connected-page, operations-dashboard">
+        <HBox alignment="CENTER_LEFT" spacing="16.0" styleClass="operations-page-heading">
+          <VBox spacing="5.0" HBox.hgrow="ALWAYS">
+            <Label text="The day ahead" styleClass="page-title" wrapText="true" />
+            <Label text="Staffing and coverage at a glance" styleClass="page-subtitle" wrapText="true" />
+          </VBox>
+          <Label fx:id="currentDate" wrapText="true" styleClass="detail-label, operations-date" />
+        </HBox>
+        <FlowPane hgap="12.0" vgap="10.0" minWidth="0.0" alignment="CENTER_LEFT" styleClass="operations-filter-row">
+          <Label text="Store / location" styleClass="detail-label" />
+          <ComboBox fx:id="locationSelector" promptText="No location records" prefWidth="270.0" minWidth="0.0" />
+          <Label text="Local date" styleClass="detail-label" />
+          <DatePicker fx:id="daySelector" prefWidth="170.0" />
+        </FlowPane>
+        <Label fx:id="sourceNotice" wrapText="true" styleClass="detail-label, operations-setup" />
+        <Label fx:id="feedback" wrapText="true" styleClass="detail-label, operations-feedback" />
 
-<ScrollPane fitToWidth="true" hbarPolicy="NEVER"
-            xmlns="http://javafx.com/javafx/23.0.1"
-            xmlns:fx="http://javafx.com/fxml/1"
-            fx:controller="com.shiftrepair.controller.DashboardController"
-            styleClass="dashboard-scroll">
-    <content>
-        <VBox spacing="24.0" styleClass="dashboard-page, page-root">
-            <padding>
-                <Insets top="28.0" right="34.0" bottom="34.0" left="34.0" />
-            </padding>
-
-            <HBox alignment="TOP_CENTER" styleClass="dashboard-heading-row">
-                <VBox spacing="5.0" HBox.hgrow="ALWAYS">
-                    <Label text="Manager Dashboard" styleClass="dashboard-title, page-title" />
-                    <Label text="A quick view of today's staffing coverage and active recovery work." styleClass="dashboard-subtitle, page-subtitle" />
-                </VBox>
-                <HBox alignment="CENTER_RIGHT" spacing="8.0" styleClass="dashboard-date">
-                    <Label text="●" styleClass="date-icon" />
-                    <Label text="Tuesday, Sep 16, 2025" styleClass="date-label" />
-                </HBox>
-            </HBox>
-
-            <GridPane hgap="16.0" styleClass="metric-row">
-                <columnConstraints>
-                    <ColumnConstraints percentWidth="25.0" hgrow="ALWAYS" />
-                    <ColumnConstraints percentWidth="25.0" hgrow="ALWAYS" />
-                    <ColumnConstraints percentWidth="25.0" hgrow="ALWAYS" />
-                    <ColumnConstraints percentWidth="25.0" hgrow="ALWAYS" />
-                </columnConstraints>
-                <VBox styleClass="metric-card, card, app-card" maxWidth="Infinity" GridPane.columnIndex="0">
-                    <HBox alignment="CENTER_LEFT" spacing="14.0">
-                        <StackPane styleClass="metric-icon, metric-icon-shifts">
-                            <Circle radius="24.0" fill="#DCEAE6" />
-                            <Label text="▦" styleClass="metric-icon-symbol" />
-                        </StackPane>
-                        <VBox spacing="2.0">
-                            <Label text="12" styleClass="metric-value, metric-number, kpi-number" />
-                            <Label text="TODAY'S SHIFTS" styleClass="metric-label, kpi-label" />
-                        </VBox>
-                    </HBox>
-                </VBox>
-                <VBox styleClass="metric-card, card, app-card" maxWidth="Infinity" GridPane.columnIndex="1">
-                    <HBox alignment="CENTER_LEFT" spacing="14.0">
-                        <StackPane styleClass="metric-icon, metric-icon-covered">
-                            <Circle radius="24.0" fill="#DDEBDD" />
-                            <Label text="✓" styleClass="metric-icon-symbol" />
-                        </StackPane>
-                        <VBox spacing="2.0">
-                            <Label text="10" styleClass="metric-value, metric-number, kpi-number" />
-                            <Label text="FULLY COVERED" styleClass="metric-label, kpi-label" />
-                        </VBox>
-                    </HBox>
-                </VBox>
-                <VBox styleClass="metric-card, card, app-card" maxWidth="Infinity" GridPane.columnIndex="2">
-                    <HBox alignment="CENTER_LEFT" spacing="14.0">
-                        <StackPane styleClass="metric-icon, metric-icon-active">
-                            <Circle radius="24.0" fill="#F5E4C4" />
-                            <Label text="●" styleClass="metric-icon-symbol" />
-                        </StackPane>
-                        <VBox spacing="2.0">
-                            <Label text="1" styleClass="metric-value, metric-number, kpi-number" />
-                            <Label text="ACTIVE RECOVERIES" styleClass="metric-label, kpi-label" />
-                        </VBox>
-                    </HBox>
-                </VBox>
-                <VBox styleClass="metric-card, card, app-card" maxWidth="Infinity" GridPane.columnIndex="3">
-                    <HBox alignment="CENTER_LEFT" spacing="14.0">
-                        <StackPane styleClass="metric-icon, metric-icon-alert">
-                            <Circle radius="24.0" fill="#F4DADA" />
-                            <Label text="!" styleClass="metric-icon-symbol" />
-                        </StackPane>
-                        <VBox spacing="2.0">
-                            <Label text="1" styleClass="metric-value, metric-number, kpi-number" />
-                            <Label text="UNCOVERED" styleClass="metric-label, kpi-label" />
-                        </VBox>
-                    </HBox>
-                </VBox>
-            </GridPane>
-
-            <HBox spacing="20.0" styleClass="dashboard-sections" alignment="TOP_LEFT">
-                <VBox spacing="14.0" styleClass="section-card, card, app-card, schedule-section" HBox.hgrow="ALWAYS">
-                    <HBox alignment="CENTER_LEFT">
-                        <Label text="Today's Schedule" styleClass="section-title, section-header" HBox.hgrow="ALWAYS" />
-                        <Label text="View Full Schedule  →" styleClass="section-link" />
-                    </HBox>
-                    <TableView fx:id="scheduleTable" prefHeight="205.0" fixedCellSize="38.0" VBox.vgrow="ALWAYS">
-                        <columns>
-                            <TableColumn fx:id="timeColumn" text="Time" prefWidth="145.0" />
-                            <TableColumn fx:id="employeeColumn" text="Employee" prefWidth="150.0" />
-                            <TableColumn fx:id="roleColumn" text="Role" prefWidth="125.0" />
-                            <TableColumn fx:id="statusColumn" text="Status" prefWidth="130.0" />
-                        </columns>
-                    </TableView>
-                </VBox>
-
-                <VBox spacing="16.0" styleClass="section-card, card, app-card, active-recovery-card, recovery-section" HBox.hgrow="NEVER">
-                    <HBox alignment="CENTER_LEFT">
-                        <Label text="Active Recovery" styleClass="section-title" HBox.hgrow="ALWAYS" />
-                        <Label text="•••" styleClass="card-menu" />
-                    </HBox>
-                    <VBox spacing="3.0">
-                        <Label text="Sarah Martinez" styleClass="recovery-employee" />
-                        <Label text="Cashier" styleClass="recovery-role" />
-                        <Label text="4:00 PM - 10:00 PM" styleClass="recovery-shift" />
-                    </VBox>
-                    <Label text="SEARCHING FOR COVERAGE" styleClass="recovery-status, status-badge, status-warning" />
-                    <VBox spacing="10.0" styleClass="recovery-details">
-                        <HBox styleClass="detail-row" spacing="14.0">
-                            <Label text="Eligible candidates" styleClass="detail-label" HBox.hgrow="ALWAYS" />
-                            <Label text="3" styleClass="detail-value" />
-                        </HBox>
-                        <HBox styleClass="detail-row" spacing="14.0">
-                            <Label text="Currently offered to" styleClass="detail-label" HBox.hgrow="ALWAYS" />
-                            <Label text="Jordan Lee" styleClass="detail-value" />
-                        </HBox>
-                        <HBox styleClass="detail-row" spacing="14.0">
-                            <Label text="Score" styleClass="detail-label" HBox.hgrow="ALWAYS" />
-                            <Label text="92" styleClass="detail-value" />
-                        </HBox>
-                        <HBox styleClass="detail-row" spacing="14.0">
-                            <Label text="Time remaining" styleClass="detail-label" HBox.hgrow="ALWAYS" />
-                            <Label text="03:42" styleClass="detail-value, recovery-time" />
-                        </HBox>
-                    </VBox>
-                    <Button fx:id="viewRecoveryButton" text="View Recovery" onAction="#showRecoveryDetail" styleClass="primary-button" maxWidth="Infinity" />
-                </VBox>
-            </HBox>
+        <VBox fx:id="priorityPane" spacing="12.0" styleClass="operations-priority">
+          <HBox alignment="CENTER_LEFT" spacing="12.0">
+            <Label fx:id="priorityHeading" text="Coverage to review" styleClass="section-title" HBox.hgrow="ALWAYS" />
+            <Label text="Escalated" styleClass="detail-label" />
+            <Label fx:id="attentionCount" text="—" styleClass="status-badge, status-warning" />
+            <Button text="Open Recoveries" onAction="#showRecoveries" styleClass="secondary-button, operations-small-link" />
+          </HBox>
+          <HBox alignment="CENTER_LEFT" spacing="20.0" styleClass="operations-priority-row">
+            <VBox spacing="5.0" minWidth="0.0" HBox.hgrow="ALWAYS">
+              <Label fx:id="recoveryHeading" text="Recovery overview" wrapText="true" styleClass="detail-label, operations-eyebrow" />
+              <Label fx:id="recoveryEmployee" wrapText="true" styleClass="recovery-employee" />
+              <Label fx:id="recoverySummary" wrapText="true" styleClass="recovery-shift" />
+              <Label fx:id="recoveryStatus" wrapText="true" styleClass="status-badge, status-neutral" />
+              <Label fx:id="pendingSummary" wrapText="true" styleClass="detail-label" />
+            </VBox>
+            <Button fx:id="viewRecoveryButton" text="View recovery" onAction="#showRecoveryDetail" styleClass="secondary-button, operations-action" />
+          </HBox>
+          <VBox fx:id="otherIssues" spacing="4.0" styleClass="operations-other-issues" />
         </VBox>
-    </content>
+
+        <HBox spacing="0.0" styleClass="operations-summary" minWidth="0.0">
+          <VBox styleClass="metric-card, dashboard-stat" HBox.hgrow="ALWAYS" maxWidth="Infinity">
+            <Label fx:id="totalCount" text="—" styleClass="metric-value" />
+            <Label text="PLANNED SHIFTS" styleClass="metric-label" />
+          </VBox>
+          <VBox styleClass="metric-card, dashboard-stat" HBox.hgrow="ALWAYS" maxWidth="Infinity">
+            <Label fx:id="coveredCount" text="—" styleClass="metric-value" />
+            <Label text="COVERED" styleClass="metric-label" />
+          </VBox>
+          <VBox styleClass="metric-card, dashboard-stat" HBox.hgrow="ALWAYS" maxWidth="Infinity">
+            <Label fx:id="uncoveredCount" text="—" styleClass="metric-value" />
+            <Label text="UNCOVERED" styleClass="metric-label" />
+          </VBox>
+          <VBox styleClass="metric-card, dashboard-stat, dashboard-stat-last" HBox.hgrow="ALWAYS" maxWidth="Infinity">
+            <Label fx:id="activeCount" text="—" styleClass="metric-value" />
+            <Label text="ACTIVE RECOVERIES" styleClass="metric-label" />
+          </VBox>
+        </HBox>
+
+        <VBox spacing="22.0" minWidth="0.0" styleClass="operations-workspace">
+          <VBox spacing="12.0" minWidth="0.0" styleClass="operations-section, operations-schedule">
+            <HBox alignment="CENTER_LEFT" spacing="12.0">
+              <Label fx:id="scheduleHeading" text="Selected day's schedule" styleClass="section-title" wrapText="true" HBox.hgrow="ALWAYS" />
+              <Button fx:id="viewScheduleButton" text="View full schedule" onAction="#showSchedule" styleClass="secondary-button" />
+            </HBox>
+            <TableView fx:id="scheduleTable" prefHeight="360.0" minWidth="0.0">
+              <columns>
+                <TableColumn fx:id="timeColumn" text="Time" prefWidth="245.0" minWidth="80.0" />
+                <TableColumn fx:id="employeeColumn" text="Employee" prefWidth="220.0" minWidth="80.0" />
+                <TableColumn fx:id="roleColumn" text="Role" prefWidth="190.0" minWidth="80.0" />
+                <TableColumn fx:id="statusColumn" text="Coverage" prefWidth="200.0" minWidth="80.0" />
+              </columns>
+            </TableView>
+          </VBox>
+          <VBox spacing="12.0" minWidth="0.0" styleClass="operations-section, operations-activity">
+            <Label text="Recent recovery activity" styleClass="section-title" wrapText="true" />
+            <ListView fx:id="activityList" prefHeight="120.0" minWidth="0.0" />
+          </VBox>
+        </VBox>
+      </VBox>
+    </StackPane>
+  </content>
 </ScrollPane>

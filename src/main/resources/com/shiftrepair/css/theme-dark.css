@@ -1,4 +1,29 @@
 /* Midnight Operations dark theme: colors only. */
+.app-shell {
+    -sr-canvas: #111418;
+    -sr-surface: #20262D;
+    -sr-surface-alt: #1B2026;
+    -sr-border: #3A424C;
+    -sr-text: #F5F1E8;
+    -sr-muted: #C9C2B5;
+    -sr-accent: #45C2B5;
+    -sr-focus: #70D5CB;
+    -sr-error: #FF9A9A;
+}
+.app-shell .connected-page .list-view,
+.app-shell .connected-page .list-cell { -fx-background-color: #20262D; -fx-text-fill: #F5F1E8; }
+.app-shell .connected-page .list-cell:odd { -fx-background-color: #1B2026; }
+.app-shell .connected-page .date-picker,
+.app-shell .connected-page .date-picker > .arrow-button { -fx-background-color: #20262D; -fx-border-color: #46505C; }
+.app-shell .connected-page .date-picker > .arrow-button > .arrow { -fx-background-color: #F5F1E8; }
+.app-shell .connected-page .assignment-success { -fx-background-color: #183C32; -fx-text-fill: #70E0B4; }
+.app-shell .connected-page .table-value { -fx-text-fill: #F5F1E8; }
+.app-shell .connected-page .titled-pane > .title,
+.candidate-dialog .titled-pane > .title { -fx-background-color: #20262D; }
+.app-shell .connected-page .titled-pane > .content,
+.candidate-dialog .titled-pane > .content { -fx-background-color: #161B22; }
+.app-shell .connected-page .titled-pane > .title > .text,
+.candidate-dialog .titled-pane > .title > .text { -fx-fill: #F5F1E8; }
 .app-shell,
 .dashboard-scroll,
 .dashboard-scroll > .viewport,
@@ -47,6 +72,10 @@
     -fx-border-color: #3A424C;
     -fx-text-fill: #F5F1E8;
 }
+
+.app-shell .menu-button.theme-toggle-button > .label { -fx-text-fill: #F5F1E8; }
+.app-shell .table-view .placeholder .label,
+.app-shell .list-view .placeholder .label { -fx-text-fill: #C9C2B5; }
 
 .app-shell .theme-toggle-button:hover {
     -fx-background-color: #29313A;
@@ -399,3 +428,7 @@
 .app-shell .flow-arrow {
     -fx-text-fill: #9FA8B2;
 }
+.local-entry .header-panel { -fx-background-color: #20262D; }
+.local-entry .header-panel .label, .local-entry .check-box { -fx-text-fill: #F5F1E8; }
+.local-entry .text-area { -fx-text-fill: #F5F1E8; -fx-control-inner-background: #20262D; -fx-background-color: #20262D; -fx-border-color: #46505C; }
+.local-entry .text-area .content { -fx-background-color: #20262D; }

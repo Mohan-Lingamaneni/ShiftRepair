@@ -13,7 +13,8 @@ public record RecoveryView(RecoveryRequest recovery, List<Offer> offers,
                            List<ScoringResult> candidates, List<Event> events, Optional<Shift> assignment) {
     public enum EventType {
         CREATED, CANDIDATES_EVALUATED, OFFER_CREATED, OFFER_DECLINED, OFFER_EXPIRED,
-        OFFER_CLOSED, ACCEPTANCE_REJECTED, FILLED, CANCELLED, ESCALATED, REOPENED
+        OFFER_CLOSED, ACCEPTANCE_REJECTED, FILLED, CANCELLED, ESCALATED, REOPENED,
+        MANUAL_COVERAGE, CLOSED_UNFILLED
     }
 
     public record Event(EventType type, Instant at, Optional<String> employeeId,

@@ -7,7 +7,7 @@ import java.util.Optional;
 /** Coverage state only. Does not dispatch offers or assign the replacement's schedule. */
 public record RecoveryRequest(String id, Shift shift, String requestedById, Instant requestedAt,
                               Status status, Optional<String> replacementEmployeeId) {
-    public enum Status { OPEN, COVERED, CANCELLED, ESCALATED }
+    public enum Status { OPEN, COVERED, CANCELLED, ESCALATED, CLOSED_UNFILLED }
 
     public RecoveryRequest {
         id = ModelChecks.text(id, "id");
@@ -41,6 +41,11 @@ public record RecoveryRequest(String id, Shift shift, String requestedById, Inst
             throw new IllegalStateException("Recovery is already " + status);
         }
         return new RecoveryRequest(id, shift, requestedById, requestedAt, Status.CANCELLED, Optional.empty());
+    }
+
+    public RecoveryRequest closeUnfilled() {
+        if (status != Status.OPEN && status != Status.ESCALATED) throw new IllegalStateException("Recovery is already " + status);
+        return new RecoveryRequest(id, shift, requestedById, requestedAt, Status.CLOSED_UNFILLED, Optional.empty());
     }
 
     public RecoveryRequest escalate() {

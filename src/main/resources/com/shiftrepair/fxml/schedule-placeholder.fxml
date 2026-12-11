@@ -1,65 +1,93 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<?import javafx.geometry.Insets?>
-<?import javafx.scene.control.Label?>
-<?import javafx.scene.control.ScrollPane?>
-<?import javafx.scene.control.TableColumn?>
-<?import javafx.scene.control.TableView?>
-<?import javafx.scene.layout.ColumnConstraints?>
-<?import javafx.scene.layout.GridPane?>
-<?import javafx.scene.layout.VBox?>
-
-<ScrollPane fitToWidth="true" hbarPolicy="NEVER"
-            xmlns="http://javafx.com/javafx/23.0.1"
-            xmlns:fx="http://javafx.com/fxml/1"
-            fx:controller="com.shiftrepair.controller.ScheduleController"
-            styleClass="dashboard-scroll">
-    <content>
-        <VBox spacing="24.0" styleClass="dashboard-page, page-root">
-            <padding>
-                <Insets top="28.0" right="34.0" bottom="34.0" left="34.0" />
-            </padding>
-
-            <VBox spacing="4.0">
-                <Label text="Schedule" styleClass="dashboard-title, page-title" />
-                <Label text="View today's scheduled shifts and coverage status." styleClass="dashboard-subtitle, page-subtitle" />
-            </VBox>
-
-            <GridPane hgap="16.0" styleClass="metric-row">
-                <columnConstraints>
-                    <ColumnConstraints percentWidth="25.0" hgrow="ALWAYS" />
-                    <ColumnConstraints percentWidth="25.0" hgrow="ALWAYS" />
-                    <ColumnConstraints percentWidth="25.0" hgrow="ALWAYS" />
-                    <ColumnConstraints percentWidth="25.0" hgrow="ALWAYS" />
-                </columnConstraints>
-                <VBox styleClass="metric-card, card" maxWidth="Infinity" GridPane.columnIndex="0">
-                    <Label text="12" styleClass="metric-value, metric-number" />
-                    <Label text="TOTAL SHIFTS" styleClass="metric-label" />
-                </VBox>
-                <VBox styleClass="metric-card, card" maxWidth="Infinity" GridPane.columnIndex="1">
-                    <Label text="10" styleClass="metric-value, metric-number" />
-                    <Label text="FULLY COVERED" styleClass="metric-label" />
-                </VBox>
-                <VBox styleClass="metric-card, card" maxWidth="Infinity" GridPane.columnIndex="2">
-                    <Label text="1" styleClass="metric-value, metric-number" />
-                    <Label text="NEEDS COVERAGE" styleClass="metric-label" />
-                </VBox>
-                <VBox styleClass="metric-card, card" maxWidth="Infinity" GridPane.columnIndex="3">
-                    <Label text="1" styleClass="metric-value, metric-number" />
-                    <Label text="OPEN SHIFTS" styleClass="metric-label" />
-                </VBox>
-            </GridPane>
-
-            <VBox spacing="14.0" styleClass="section-card, card, schedule-section, schedule-page-section">
-                <Label text="Today's Schedule" styleClass="section-title" />
-                <TableView fx:id="scheduleTable" prefHeight="360.0" fixedCellSize="38.0" VBox.vgrow="ALWAYS">
-                    <columns>
-                        <TableColumn fx:id="timeColumn" text="Time" prefWidth="185.0" />
-                        <TableColumn fx:id="employeeColumn" text="Employee" prefWidth="190.0" />
-                        <TableColumn fx:id="roleColumn" text="Role" prefWidth="170.0" />
-                        <TableColumn fx:id="statusColumn" text="Status" prefWidth="170.0" />
-                    </columns>
-                </TableView>
-            </VBox>
+<?xml version="1.0" encoding="utf-8"?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<ScrollPane fx:id="page" fitToWidth="true" hbarPolicy="NEVER" styleClass="dashboard-scroll, connected-scroll" xmlns="http://javafx.com/javafx/23.0.1" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.shiftrepair.controller.ScheduleController">
+  <content>
+    <StackPane alignment="TOP_CENTER" styleClass="page-root, connected-canvas" minWidth="0.0">
+      <VBox maxWidth="1200.0" minWidth="0.0" spacing="18.0" styleClass="connected-page">
+        <VBox spacing="6.0">
+          <Label text="Schedule" styleClass="page-title" wrapText="true" />
+          <Label text="Stored shifts and coverage assignments · America/Chicago" wrapText="true" styleClass="page-subtitle" />
         </VBox>
-    </content>
+        <FlowPane hgap="14.0" vgap="12.0" minWidth="0.0">
+          <Label text="Local date" styleClass="detail-label" wrapText="true" />
+          <DatePicker fx:id="daySelector" prefWidth="190.0" />
+          <Label text="Store / location" styleClass="detail-label" wrapText="true" />
+          <ComboBox fx:id="locationSelector" promptText="No location records" prefWidth="300.0" minWidth="0.0" />
+        </FlowPane>
+        <GridPane hgap="16.0" styleClass="metric-row" minWidth="0.0">
+          <columnConstraints>
+            <ColumnConstraints percentWidth="25" minWidth="0.0" />
+            <ColumnConstraints percentWidth="25" minWidth="0.0" />
+            <ColumnConstraints percentWidth="25" minWidth="0.0" />
+            <ColumnConstraints percentWidth="25" minWidth="0.0" />
+          </columnConstraints>
+          <VBox styleClass="metric-card, card" minWidth="0.0" GridPane.columnIndex="0">
+            <HBox alignment="CENTER_LEFT" spacing="12">
+              <StackPane styleClass="metric-icon, metric-icon-shifts">
+                <Label text="▦" styleClass="metric-icon-symbol" />
+              </StackPane>
+              <VBox spacing="2" minWidth="0">
+                <Label fx:id="totalCount" text="—" styleClass="metric-value" wrapText="true" />
+                <Label text="PLANNED SHIFTS" wrapText="true" styleClass="metric-label" />
+              </VBox>
+            </HBox>
+          </VBox>
+          <VBox styleClass="metric-card, card" minWidth="0.0" GridPane.columnIndex="1">
+            <HBox alignment="CENTER_LEFT" spacing="12">
+              <StackPane styleClass="metric-icon, metric-icon-covered">
+                <Label text="✓" styleClass="metric-icon-symbol" />
+              </StackPane>
+              <VBox spacing="2" minWidth="0">
+                <Label fx:id="coveredCount" text="—" styleClass="metric-value" wrapText="true" />
+                <Label text="COVERED" wrapText="true" styleClass="metric-label" />
+              </VBox>
+            </HBox>
+          </VBox>
+          <VBox styleClass="metric-card, card" minWidth="0.0" GridPane.columnIndex="2">
+            <HBox alignment="CENTER_LEFT" spacing="12">
+              <StackPane styleClass="metric-icon, metric-icon-alert">
+                <Label text="!" styleClass="metric-icon-symbol" />
+              </StackPane>
+              <VBox spacing="2" minWidth="0">
+                <Label fx:id="uncoveredCount" text="—" styleClass="metric-value" wrapText="true" />
+                <Label text="UNCOVERED" wrapText="true" styleClass="metric-label" />
+              </VBox>
+            </HBox>
+          </VBox>
+          <VBox styleClass="metric-card, card" minWidth="0.0" GridPane.columnIndex="3">
+            <HBox alignment="CENTER_LEFT" spacing="12">
+              <StackPane styleClass="metric-icon, metric-icon-active">
+                <Label text="●" styleClass="metric-icon-symbol" />
+              </StackPane>
+              <VBox spacing="2" minWidth="0">
+                <Label fx:id="activeCount" text="—" styleClass="metric-value" wrapText="true" />
+                <Label text="ACTIVE RECOVERIES" wrapText="true" styleClass="metric-label" />
+              </VBox>
+            </HBox>
+          </VBox>
+        </GridPane>
+        <FlowPane hgap="12.0" vgap="12.0" minWidth="0.0">
+          <Button fx:id="policyButton" text="Company hours policy" onAction="#companyPolicy" styleClass="secondary-button" />
+          <Button fx:id="newShiftButton" text="Schedule shift" onAction="#newShift" styleClass="primary-button" />
+          <Button fx:id="editShiftButton" text="Correct selected shift" onAction="#editShift" disable="true" styleClass="secondary-button" />
+          <Button fx:id="calloutButton" text="Report Callout" onAction="#reportCallout" disable="true" styleClass="primary-button" />
+        </FlowPane>
+        <Label fx:id="sourceNotice" wrapText="true" styleClass="detail-label" />
+        <Label fx:id="feedback" wrapText="true" styleClass="detail-label" />
+        <VBox spacing="14.0" styleClass="section-card, card">
+          <Label text="Recorded shift coverage" styleClass="section-title" wrapText="true" />
+          <Label text="Overnight shifts appear on each local day they overlap. Assigned does not mean worked." wrapText="true" styleClass="detail-label" />
+          <TableView fx:id="scheduleTable" prefHeight="340" minWidth="0.0">
+            <columns>
+              <TableColumn fx:id="timeColumn" text="Shift time" prefWidth="280.0" minWidth="55.0" />
+              <TableColumn fx:id="employeeColumn" text="Employee / callout" prefWidth="170.0" minWidth="55.0" />
+              <TableColumn fx:id="roleColumn" text="Role" prefWidth="120.0" minWidth="55.0" />
+              <TableColumn fx:id="statusColumn" text="Coverage status" prefWidth="170.0" minWidth="55.0" />
+            </columns>
+          </TableView>
+        </VBox>
+      </VBox>
+    </StackPane>
+  </content>
 </ScrollPane>

@@ -1,6 +1,5 @@
 package com.shiftrepair.service;
 
-import com.shiftrepair.model.TimeWindow;
 import com.shiftrepair.service.ScoringResult.DataStatus;
 import com.shiftrepair.service.ScoringResult.Factor;
 import com.shiftrepair.service.ScoringResult.FactorScore;
@@ -8,7 +7,6 @@ import com.shiftrepair.service.ScoringResult.FactorScore;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.Duration;
-import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
@@ -25,13 +23,13 @@ public final class ScoringEngine {
     public ScoringResult score(ScoringRequest request, ScoringConfig config) {
         Objects.requireNonNull(request, "request");
         Objects.requireNonNull(config, "config");
+        config = config.withoutAvailability();
         var input = request.eligibility();
         var eligibility = eligibilityEngine.evaluate(input);
         if (eligibility.status() == EligibilityResult.Status.INELIGIBLE) {
             return new ScoringResult(input.employee().id(), eligibility, Optional.empty(), List.of());
         }
         var factors = new ArrayList<FactorScore>();
-        factors.add(availability(request, config));
         BigDecimal projected = eligibility.projectedHours().orElseThrow();
         BigDecimal limit = input.policy().overtime().regularHoursLimit();
         factors.add(factor(Factor.WORKLOAD_BALANCE, percentage(limit.subtract(projected).max(BigDecimal.ZERO), limit),
@@ -99,50 +97,6 @@ public final class ScoringEngine {
                         .sorted(Comparator.comparing(ScoringResult::employeeId)).toList());
     }
 
-    private FactorScore availability(ScoringRequest request, ScoringConfig config) {
-        if (config.availabilityBuffer().isZero()) {
-            return factor(Factor.AVAILABILITY_FIT, HUNDRED, config.availabilityWeight(), DataStatus.NOT_DIFFERENTIATED,
-                    "No surrounding-time preference configured; all eligible candidates receive equal availability credit.");
-        }
-        var input = request.eligibility();
-        var shift = input.targetShift().window();
-        // Merge declared adjacent/overlapping windows. Eligibility already established full coverage.
-        var merged = new ArrayList<TimeWindow>();
-        for (var window : input.employee().availability().windows().stream()
-                .sorted(Comparator.comparing(TimeWindow::start)).toList()) {
-            if (merged.isEmpty() || window.start().isAfter(merged.getLast().end())) {
-                merged.add(window);
-            } else {
-                var previous = merged.removeLast();
-                merged.add(new TimeWindow(previous.start(), window.end().isAfter(previous.end()) ? window.end() : previous.end()));
-            }
-        }
-        var covering = merged.stream().filter(window -> window.contains(shift)).findFirst().orElseThrow();
-        Instant left = covering.start();
-        Instant right = covering.end();
-        // Do not credit past time or time already committed to adjacent assignments.
-        if (left.isBefore(input.evaluatedAt())) {
-            left = input.evaluatedAt();
-        }
-        for (var assignment : input.assignments()) {
-            var window = assignment.window();
-            if (!window.end().isAfter(shift.start()) && window.end().isAfter(left)) {
-                left = window.end();
-            }
-            if (!window.start().isBefore(shift.end()) && window.start().isBefore(right)) {
-                right = window.start();
-            }
-        }
-        BigDecimal buffer = seconds(config.availabilityBuffer());
-        BigDecimal before = seconds(Duration.between(left, shift.start())).min(buffer);
-        BigDecimal after = seconds(Duration.between(shift.end(), right)).min(buffer);
-        return factor(Factor.AVAILABILITY_FIT, percentage(before.add(after), buffer.multiply(BigDecimal.valueOf(2))),
-                config.availabilityWeight(), DataStatus.AVAILABLE,
-                "Usable surrounding availability: " + before.toPlainString() + " seconds before and "
-                        + after.toPlainString() + " seconds after, capped at " + buffer.toPlainString()
-                        + " per side. This is an optional flexibility preference, not another eligibility rule.");
-    }
-
     private DataStatus historyStatus(ScoringRequest request, ScoringConfig config) {
         if (request.history().isEmpty()) {
             return DataStatus.MISSING_HISTORY;
@@ -169,7 +123,4 @@ public final class ScoringEngine {
         return numerator.multiply(HUNDRED).divide(denominator, 6, RoundingMode.HALF_UP).max(BigDecimal.ZERO).min(HUNDRED);
     }
 
-    private static BigDecimal seconds(Duration duration) {
-        return BigDecimal.valueOf(duration.getSeconds()).add(BigDecimal.valueOf(duration.getNano(), 9));
-    }
 }

@@ -1,0 +1,30 @@
+.auth-root { -fx-font-family: "Segoe UI", "Arial", sans-serif; -fx-background-color: #f5f2eb; }
+.auth-brand { -fx-background-color: #1c2928; -fx-padding: 30 32; }
+.auth-brand-name { -fx-text-fill: #f5f4ee; -fx-font-size: 17px; -fx-font-weight: 700; }
+.auth-brand-mark { -fx-min-width: 16px; -fx-pref-width: 16px; -fx-max-width: 16px; -fx-min-height: 16px; -fx-pref-height: 16px; -fx-max-height: 16px; -fx-background-color: #54b9ad; -fx-background-radius: 4px; }
+.auth-brand-heading { -fx-text-fill: #f5f4ee; -fx-font-size: 28px; -fx-font-weight: 600; }
+.auth-brand-copy { -fx-text-fill: #c5d3cf; -fx-font-size: 13px; -fx-line-spacing: 3px; }
+.auth-brand-foot { -fx-text-fill: #9caeaa; -fx-font-size: 10px; -fx-font-weight: 700; }
+.auth-scroll, .auth-scroll > .viewport { -fx-background-color: transparent; -fx-border-color: transparent; }
+.auth-form-wrap { -fx-background-color: #f5f2eb; }
+.auth-form { -fx-padding: 30 42; -fx-background-color: #f5f2eb; -fx-min-width: 370px; -fx-max-width: 520px; }
+.auth-heading { -fx-text-fill: #202b2a; -fx-font-size: 24px; -fx-font-weight: 600; }
+.auth-subtitle { -fx-text-fill: #586864; -fx-font-size: 13px; }
+.auth-field-label { -fx-text-fill: #344642; -fx-font-size: 12px; -fx-font-weight: 600; }
+.auth-field { -fx-background-color: #ffffff; -fx-text-fill: #202b2a; -fx-border-color: #c9d2ce; -fx-border-radius: 7; -fx-background-radius: 7; -fx-padding: 10 12; -fx-font-size: 13px; }
+.auth-field:focused { -fx-border-color: #2f8f83; -fx-border-width: 2; }
+.auth-primary { -fx-background-color: #2f8f83; -fx-text-fill: white; -fx-background-radius: 7; -fx-padding: 11 18; -fx-font-size: 13px; -fx-font-weight: 700; -fx-cursor: hand; }
+.auth-primary:hover { -fx-background-color: #257b71; }
+.auth-link { -fx-background-color: transparent; -fx-text-fill: #28796f; -fx-cursor: hand; }
+.auth-error { -fx-text-fill: #a33a34; -fx-font-size: 12px; }
+.auth-note { -fx-text-fill: #586864; -fx-font-size: 12px; }
+.auth-root.auth-dark { -fx-background-color: #141a1d; }
+.auth-dark .auth-form-wrap { -fx-background-color: #141a1d; }
+.auth-dark .auth-form { -fx-background-color: #141a1d; }
+.auth-dark .auth-heading { -fx-text-fill: #f5f1e8; }
+.auth-dark .auth-subtitle, .auth-dark .auth-note { -fx-text-fill: #c9c2b5; }
+.auth-dark .auth-field-label { -fx-text-fill: #e3e5df; }
+.auth-dark .auth-field { -fx-background-color: #222b2e; -fx-text-fill: #f5f1e8; -fx-border-color: #53605e; -fx-prompt-text-fill: #aab6b2; }
+.auth-dark .auth-field:focused { -fx-border-color: #70d5cb; }
+.auth-dark .auth-link { -fx-text-fill: #70d5cb; }
+.auth-dark .auth-error { -fx-text-fill: #ff9a9a; }

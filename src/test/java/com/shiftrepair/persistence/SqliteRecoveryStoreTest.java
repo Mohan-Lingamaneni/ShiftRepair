@@ -10,6 +10,7 @@ import org.junit.jupiter.api.io.TempDir;
 import java.math.BigDecimal;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.charset.StandardCharsets;
 import java.sql.*;
 import java.time.*;
 import java.util.*;
@@ -66,12 +67,104 @@ class SqliteRecoveryStoreTest {
     }
     private void sql(String statement) throws SQLException { try(var c=connection();var s=c.createStatement()){ s.execute(statement); } }
 
+    private Path v1CopyOfCurrentDatabase(String name) throws Exception {
+        Path copy = directory.resolve(name);
+        Files.copy(database, copy);
+        String schema;
+        try (var stream = SqliteRecoveryStore.class.getResourceAsStream("/com/shiftrepair/persistence/schema-v1.sql")) {
+            schema = new String(Objects.requireNonNull(stream).readAllBytes(), StandardCharsets.UTF_8);
+        }
+        String recoveries = schema.substring(schema.indexOf("CREATE TABLE recoveries ("), schema.indexOf("CREATE UNIQUE INDEX one_active_recovery"))
+                .replaceFirst("CREATE TABLE recoveries", "CREATE TABLE recoveries_old");
+        String assignments = schema.substring(schema.indexOf("CREATE TABLE assigned_shifts ("), schema.indexOf("CREATE TABLE recovery_events"))
+                .replaceFirst("CREATE TABLE assigned_shifts", "CREATE TABLE assigned_shifts_old");
+        try (var c = DriverManager.getConnection("jdbc:sqlite:" + copy); var s = c.createStatement()) {
+            s.execute("PRAGMA foreign_keys=OFF"); s.execute("BEGIN IMMEDIATE");
+            try {
+                s.execute(recoveries); s.execute(assignments);
+                s.execute("INSERT INTO recoveries_old SELECT * FROM recoveries");
+                s.execute("INSERT INTO assigned_shifts_old SELECT shift_id,recovery_id,employee_id,winning_offer_id,winning_status,recovery_status FROM assigned_shifts");
+                for (var trigger : List.of("no_offer_for_terminal", "completed_recovery_no_pending", "terminal_recovery",
+                        "accepted_offer_no_manual_assignment", "accepted_offer_insert_no_manual_assignment",
+                        "manual_assignment_no_acceptance", "immutable_assignment", "preserve_assignment"))
+                    s.execute("DROP TRIGGER " + trigger);
+                s.execute("DROP TABLE assigned_shifts"); s.execute("DROP TABLE recoveries");
+                s.execute("ALTER TABLE recoveries_old RENAME TO recoveries"); s.execute("ALTER TABLE assigned_shifts_old RENAME TO assigned_shifts");
+                s.execute("CREATE UNIQUE INDEX one_active_recovery ON recoveries(shift_id) WHERE status IN ('OPEN','ESCALATED')");
+                s.execute("CREATE UNIQUE INDEX source_revision_unique ON recoveries(source_revision)");
+                s.execute("CREATE TRIGGER terminal_recovery BEFORE UPDATE OF status ON recoveries WHEN OLD.status IN ('COVERED','CANCELLED') AND NEW.status<>OLD.status BEGIN SELECT RAISE(ABORT,'Terminal recovery cannot reopen'); END");
+                s.execute("CREATE TRIGGER completed_recovery_no_pending BEFORE UPDATE OF status ON recoveries WHEN NEW.status IN ('COVERED','CANCELLED') AND EXISTS(SELECT 1 FROM offers WHERE recovery_id=NEW.id AND status='PENDING') BEGIN SELECT RAISE(ABORT,'Terminal recovery has pending offers'); END");
+                s.execute("CREATE TRIGGER no_offer_for_terminal BEFORE INSERT ON offers WHEN (SELECT status FROM recoveries WHERE id=NEW.recovery_id) IN ('COVERED','CANCELLED') BEGIN SELECT RAISE(ABORT,'Cannot offer a terminal recovery'); END");
+                s.execute("DROP TABLE accounts");
+                s.execute("PRAGMA user_version=1");
+                try (var checks = s.executeQuery("PRAGMA foreign_key_check")) { assertFalse(checks.next()); }
+                s.execute("COMMIT");
+            } catch (Exception error) { s.execute("ROLLBACK"); throw error; }
+        }
+        return copy;
+    }
+    @Test void v1AcceptedOfferAndHistoryUpgradeWithoutChangingMeaning() throws Exception {
+        create("legacy-recovery", List.of(candidate("a"), candidate("b")));
+        var offer = service.pendingOffers("a").getFirst();
+        assertEquals(ACCEPTED, service.accept("a", offer.id()).code());
+        var before = view("legacy-recovery");
+        Path legacy = v1CopyOfCurrentDatabase("accepted-v1.db");
+        var upgraded = RecoveryService.open(legacy, clock, Set.of("manager-1"));
+        assertEquals(before, upgraded.get("manager-1", "legacy-recovery").recovery().orElseThrow());
+        assertEquals(1, upgraded.assignmentsFor("a").size());
+        try (var c = DriverManager.getConnection("jdbc:sqlite:" + legacy); var s = c.createStatement()) {
+            try (var row = s.executeQuery("PRAGMA user_version")) { assertTrue(row.next()); assertEquals(3, row.getInt(1)); }
+            try (var row = s.executeQuery("SELECT source,winning_offer_id,manager_id FROM assigned_shifts")) {
+                assertTrue(row.next()); assertEquals("ACCEPTED_OFFER", row.getString(1));
+                assertEquals(offer.id(), row.getString(2)); assertNull(row.getString(3));
+            }
+        }
+        assertEquals(before, RecoveryService.open(legacy, clock, Set.of("manager-1"))
+                .get("manager-1", "legacy-recovery").recovery().orElseThrow());
+    }
+    @Test void failedV1MigrationRollsBackAndCanBeRetried() throws Exception {
+        create("legacy-recovery", List.of(candidate("a")));
+        Path legacy = v1CopyOfCurrentDatabase("failed-v1.db");
+        try (var c = DriverManager.getConnection("jdbc:sqlite:" + legacy); var s = c.createStatement()) {
+            s.execute("CREATE TABLE recoveries_v2(blocker TEXT)");
+        }
+        assertThrows(PersistenceException.class, () -> new SqliteRecoveryStore(legacy));
+        try (var c = DriverManager.getConnection("jdbc:sqlite:" + legacy); var s = c.createStatement()) {
+            try (var version = s.executeQuery("PRAGMA user_version")) { assertTrue(version.next()); assertEquals(1, version.getInt(1)); }
+            try (var records = s.executeQuery("SELECT count(*) FROM recoveries")) { assertTrue(records.next()); assertEquals(1, records.getInt(1)); }
+            s.execute("DROP TABLE recoveries_v2");
+        }
+        var upgraded = RecoveryService.open(legacy, clock, Set.of("manager-1"));
+        assertEquals(1, upgraded.list("manager-1").size());
+        assertEquals(1, RecoveryService.open(legacy, clock, Set.of("manager-1")).list("manager-1").size());
+    }
+
     @Test void freshInitializationIsIdempotentAndDoesNotSeedDemoData() throws Exception {
         assertTrue(Files.exists(database));
         assertEquals(0,count("recoveries")); assertEquals(0,count("employees"));
         service=reopen(); service=reopen();
         assertEquals(0,count("recoveries")); assertEquals(1,count("metadata"));
-        try(var c=connection();var s=c.createStatement();var r=s.executeQuery("PRAGMA user_version")){ r.next();assertEquals(1,r.getInt(1)); }
+        try(var c=connection();var s=c.createStatement();var r=s.executeQuery("PRAGMA user_version")){ r.next();assertEquals(3,r.getInt(1)); }
+    }
+
+    @Test void legacyFourFactorScoreAndConfigStillDecodeFromStoredJson() {
+        var json = new JsonCodec();
+        var legacyConfig = new ScoringConfig(new BigDecimal("30"), new BigDecimal("30"),
+                new BigDecimal("25"), new BigDecimal("15"), Duration.ofHours(1), Duration.ofDays(28));
+        assertEquals(legacyConfig, json.read(json.write(legacyConfig), ScoringConfig.class));
+        var current = new ScoringEngine().score(candidate("a"), config.scoring());
+        var factors = List.of(
+                new ScoringResult.FactorScore(ScoringResult.Factor.AVAILABILITY_FIT, new BigDecimal("100"),
+                        new BigDecimal("30"), new BigDecimal("30"), ScoringResult.DataStatus.NOT_DIFFERENTIATED, "Old availability"),
+                new ScoringResult.FactorScore(ScoringResult.Factor.WORKLOAD_BALANCE, new BigDecimal("40"),
+                        new BigDecimal("30"), new BigDecimal("12"), ScoringResult.DataStatus.AVAILABLE, "Old workload"),
+                new ScoringResult.FactorScore(ScoringResult.Factor.FAIRNESS_HISTORY, new BigDecimal("100"),
+                        new BigDecimal("25"), new BigDecimal("25"), ScoringResult.DataStatus.MISSING_HISTORY, "Old fairness"),
+                new ScoringResult.FactorScore(ScoringResult.Factor.RESPONSE_HISTORY, new BigDecimal("100"),
+                        new BigDecimal("15"), new BigDecimal("15"), ScoringResult.DataStatus.MISSING_HISTORY, "Old response"));
+        var historical = new ScoringResult("a", current.eligibility(), Optional.of(new BigDecimal("82")), factors);
+        assertEquals(historical, json.read(json.write(historical), ScoringResult.class));
+        assertEquals(3, new ScoringEngine().score(candidate("a"), legacyConfig).factors().size());
     }
 
     @Test void createReloadAndAcceptAfterRestart() throws Exception {
@@ -258,7 +351,7 @@ class SqliteRecoveryStoreTest {
     @Test void brokenForeignKeyRecordsAreDetectedEvenIfExternalWriterDisabledEnforcement() throws Exception {
         create("r1",List.of(candidate("a")));
         try(var c=connection();var s=c.createStatement()){s.execute("PRAGMA foreign_keys=OFF");s.execute("DELETE FROM employees WHERE id='a'");}
-        service=reopen();assertThrows(PersistenceException.class,()->service.pendingOffers("a"));assertEquals(1,count("offers"));
+        assertThrows(PersistenceException.class,this::reopen);assertEquals(1,count("offers"));
     }
 
     @Test void unsupportedSchemaVersionIsRejectedWithoutResettingData() throws Exception {

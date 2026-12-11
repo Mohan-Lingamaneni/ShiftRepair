@@ -50,13 +50,15 @@ public record ScoringResult(String employeeId, EligibilityResult eligibility,
             }
         } else {
             bounded(overallScore.orElseThrow(() -> new IllegalArgumentException("Score required")));
-            if (factors.size() != Factor.values().length
-                    || factors.stream().map(FactorScore::factor).distinct().count() != Factor.values().length
+            boolean current = factors.size() == 3 && factors.stream().noneMatch(f -> f.factor() == Factor.AVAILABILITY_FIT);
+            boolean legacy = factors.size() == 4 && factors.stream().anyMatch(f -> f.factor() == Factor.AVAILABILITY_FIT);
+            if (!(current || legacy)
+                    || factors.stream().map(FactorScore::factor).distinct().count() != factors.size()
                     || factors.stream().map(FactorScore::weight).reduce(BigDecimal.ZERO, BigDecimal::add)
                             .compareTo(BigDecimal.valueOf(100)) != 0
                     || factors.stream().map(FactorScore::contribution).reduce(BigDecimal.ZERO, BigDecimal::add)
                             .compareTo(overallScore.get()) != 0) {
-                throw new IllegalArgumentException("Four factors must reconcile with weights and total");
+                throw new IllegalArgumentException("Scoring factors must reconcile with weights and total");
             }
         }
     }

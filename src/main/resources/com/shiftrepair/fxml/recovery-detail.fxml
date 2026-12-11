@@ -1,93 +1,90 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<?import javafx.geometry.Insets?>
-<?import javafx.scene.control.Button?>
-<?import javafx.scene.control.Label?>
-<?import javafx.scene.control.ScrollPane?>
-<?import javafx.scene.control.TableColumn?>
-<?import javafx.scene.control.TableView?>
-<?import javafx.scene.layout.HBox?>
-<?import javafx.scene.layout.VBox?>
-
-<ScrollPane fitToWidth="true" hbarPolicy="NEVER"
-            xmlns="http://javafx.com/javafx/23.0.1"
-            xmlns:fx="http://javafx.com/fxml/1"
-            fx:controller="com.shiftrepair.controller.RecoveryDetailController"
-            styleClass="recovery-scroll">
-    <content>
-        <VBox spacing="22.0" styleClass="recovery-page, page-root">
-            <padding>
-                <Insets top="26.0" right="34.0" bottom="34.0" left="34.0" />
-            </padding>
-
-            <Button fx:id="backButton" text="Back to Dashboard" onAction="#backToDashboard" styleClass="back-button" />
-
-            <VBox spacing="4.0">
-                <Label text="Active Recovery" styleClass="dashboard-title, page-title" />
-                <Label text="Manage coverage for a shift that needs immediate attention." styleClass="dashboard-subtitle, page-subtitle" />
-            </VBox>
-
-            <HBox spacing="20.0" styleClass="recovery-summary-row">
-                <VBox spacing="5.0" styleClass="recovery-employee-card, recovery-shift-card, card" HBox.hgrow="ALWAYS">
-                    <Label text="SHIFT NEEDING COVERAGE" styleClass="summary-label" />
-                    <Label text="Sarah Martinez" styleClass="recovery-employee" />
-                    <Label text="Cashier  |  4:00 PM - 10:00 PM" styleClass="recovery-shift" />
-                    <Label text="CALLED OUT" styleClass="status-called-out, status-badge, status-danger, recovery-summary-status" />
-                </VBox>
-                <VBox spacing="10.0" styleClass="recovery-summary-card, card" HBox.hgrow="ALWAYS">
-                    <Label text="RECOVERY SUMMARY" styleClass="summary-label" />
-                    <HBox styleClass="summary-detail-row">
-                        <Label text="Recovery status" styleClass="detail-label" HBox.hgrow="ALWAYS" />
-                        <Label fx:id="recoveryStatus" text="SEARCHING FOR COVERAGE" styleClass="recovery-status, status-badge, status-warning" />
-                    </HBox>
-                    <HBox styleClass="summary-detail-row">
-                        <Label text="Eligible candidates" styleClass="detail-label" HBox.hgrow="ALWAYS" />
-                        <Label text="3" styleClass="detail-value" />
-                    </HBox>
-                    <HBox styleClass="summary-detail-row">
-                        <Label text="Current offer" styleClass="detail-label" HBox.hgrow="ALWAYS" />
-                        <Label fx:id="currentOffer" text="Jordan Lee" styleClass="detail-value" />
-                    </HBox>
-                    <HBox styleClass="summary-detail-row">
-                        <Label text="Time remaining" styleClass="detail-label" HBox.hgrow="ALWAYS" />
-                        <Label text="03:42" styleClass="detail-value, recovery-time" />
-                    </HBox>
-                </VBox>
-            </HBox>
-
-            <VBox spacing="12.0" styleClass="section-card, card, recovery-table-section">
-                <Label text="Candidate Ranking" styleClass="section-title" />
-                <TableView fx:id="candidateTable" prefHeight="180.0" fixedCellSize="38.0">
-                    <columns>
-                        <TableColumn fx:id="rankColumn" text="#" prefWidth="45.0" />
-                        <TableColumn fx:id="candidateColumn" text="Candidate" prefWidth="170.0" />
-                        <TableColumn fx:id="scoreColumn" text="Score" prefWidth="80.0" />
-                        <TableColumn fx:id="candidateStatusColumn" text="Status" prefWidth="120.0" />
-                        <TableColumn fx:id="availabilityColumn" text="Availability" prefWidth="110.0" />
-                        <TableColumn fx:id="overtimeColumn" text="Overtime Risk" prefWidth="110.0" />
-                    </columns>
-                </TableView>
-            </VBox>
-
-            <HBox spacing="20.0" styleClass="recovery-lower-row">
-                <VBox spacing="12.0" styleClass="section-card, card, recovery-flow-section" HBox.hgrow="ALWAYS">
-                    <Label text="Recovery Flow" styleClass="section-title" />
-                    <Label text="Call Out Reported" styleClass="flow-step, flow-complete" />
-                    <Label text="↓" styleClass="flow-arrow" />
-                    <Label text="Candidates Found" styleClass="flow-step, flow-complete" />
-                    <Label text="↓" styleClass="flow-arrow" />
-                    <Label fx:id="flowOffer" text="Jordan Lee - Offer Sent" styleClass="flow-step, flow-current" />
-                    <Label text="↓" styleClass="flow-arrow" />
-                    <Label fx:id="flowResult" text="Waiting for Response" styleClass="flow-step, flow-next" />
-                </VBox>
-
-                <VBox spacing="12.0" styleClass="section-card, card, manager-actions-section" HBox.hgrow="ALWAYS">
-                    <Label text="Manager Actions" styleClass="section-title" />
-                    <Label text="Use these controls to test the recovery flow with mock state." styleClass="dashboard-subtitle, page-subtitle" wrapText="true" />
-                    <Button fx:id="declineButton" text="Simulate Decline" onAction="#simulateDecline" styleClass="secondary-button" maxWidth="Infinity" />
-                    <Button fx:id="acceptButton" text="Simulate Accept" onAction="#simulateAccept" styleClass="success-button" maxWidth="Infinity" />
-                    <Button fx:id="cancelButton" text="Cancel Recovery" onAction="#cancelRecovery" styleClass="danger-button" maxWidth="Infinity" />
-                </VBox>
-            </HBox>
+<?xml version="1.0" encoding="utf-8"?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<ScrollPane fx:id="page" fitToWidth="true" hbarPolicy="NEVER" styleClass="recovery-scroll, connected-scroll" xmlns="http://javafx.com/javafx/23.0.1" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.shiftrepair.controller.RecoveryDetailController">
+  <content>
+    <StackPane alignment="TOP_CENTER" styleClass="page-root, connected-canvas" minWidth="0.0">
+      <VBox maxWidth="1200.0" minWidth="0.0" spacing="18.0" styleClass="connected-page">
+        <Button fx:id="backButton" text="Back to Recoveries" onAction="#backToDashboard" styleClass="back-button" />
+        <VBox spacing="6.0">
+          <Label text="Recovery detail" styleClass="page-title" wrapText="true" />
+          <Label text="Follow coverage progress and review candidate eligibility." wrapText="true" styleClass="page-subtitle" />
         </VBox>
-    </content>
+        <GridPane hgap="20.0" minWidth="0.0">
+          <columnConstraints>
+            <ColumnConstraints percentWidth="50.0" minWidth="0.0" />
+            <ColumnConstraints percentWidth="50.0" minWidth="0.0" />
+          </columnConstraints>
+          <VBox spacing="12.0" minWidth="0.0" styleClass="section-card, card" GridPane.columnIndex="0">
+            <Label text="SHIFT NEEDING COVERAGE" styleClass="summary-label" wrapText="true" />
+            <Label fx:id="shiftIdentity" wrapText="true" styleClass="recovery-employee" />
+            <Label fx:id="shiftSummary" wrapText="true" styleClass="recovery-shift" />
+            <Label fx:id="calloutSummary" wrapText="true" styleClass="detail-label" />
+            <Label fx:id="dataLabel" text="Local shift" styleClass="detail-label" wrapText="true" />
+          </VBox>
+          <VBox spacing="10.0" minWidth="0.0" styleClass="section-card, card" GridPane.columnIndex="1">
+            <Label text="RECOVERY SUMMARY" styleClass="summary-label" wrapText="true" />
+            <Label fx:id="recoveryStatus" wrapText="true" styleClass="status-badge, status-warning" />
+            <FlowPane hgap="14.0" vgap="6.0" minWidth="0.0">
+              <Label text="Eligible candidates" styleClass="detail-label" wrapText="true" />
+              <Label fx:id="eligibleCount" text="0" styleClass="detail-value" wrapText="true" />
+            </FlowPane>
+            <Label fx:id="currentOffer" wrapText="true" styleClass="detail-value" />
+            <Label text="Response deadline" styleClass="detail-label" wrapText="true" />
+            <Label fx:id="deadline" wrapText="true" styleClass="detail-value" />
+          </VBox>
+        </GridPane>
+        <VBox spacing="14.0" styleClass="section-card, card">
+          <Label text="Candidate suitability" styleClass="section-title" wrapText="true" />
+          <Label text="Match scores are provisional. Scores help compare eligible employees; they do not guarantee coverage." wrapText="true" styleClass="detail-label" />
+          <TableView fx:id="candidateTable" prefHeight="250.0" minWidth="0.0">
+            <columns>
+              <TableColumn fx:id="rankColumn" text="#" visible="false" />
+              <TableColumn fx:id="candidateColumn" text="Employee" prefWidth="170.0" minWidth="55.0" />
+              <TableColumn fx:id="scoreColumn" text="Match score" prefWidth="80.0" minWidth="55.0" />
+              <TableColumn fx:id="candidateStatusColumn" text="Eligibility" prefWidth="140.0" minWidth="55.0" />
+              <TableColumn fx:id="availabilityColumn" text="Offer" prefWidth="150.0" minWidth="55.0" />
+              <TableColumn fx:id="overtimeColumn" text="Reason" prefWidth="340.0" minWidth="55.0" />
+            </columns>
+          </TableView>
+          <Label text="Pending manager approval" styleClass="selection-title" wrapText="true" />
+          <Label fx:id="approvalNotice" text="No offers are sent until valid overtime approval is recorded." wrapText="true" styleClass="detail-label" />
+          <Button fx:id="approvalButton" text="Review overtime approval" onAction="#recordApproval" styleClass="secondary-button" />
+          <TableView fx:id="approvalTable" prefHeight="145.0" minWidth="0.0">
+            <columns>
+              <TableColumn fx:id="approvalEmployeeColumn" text="Employee" prefWidth="200.0" minWidth="55.0" />
+              <TableColumn fx:id="approvalScoreColumn" text="Match score" prefWidth="80.0" minWidth="55.0" />
+              <TableColumn fx:id="approvalReasonColumn" text="Approval requirement" prefWidth="520.0" minWidth="55.0" />
+            </columns>
+          </TableView>
+        </VBox>
+        <GridPane hgap="20.0" minWidth="0.0">
+          <columnConstraints>
+            <ColumnConstraints percentWidth="60.0" minWidth="0.0" />
+            <ColumnConstraints percentWidth="40.0" minWidth="0.0" />
+          </columnConstraints>
+          <VBox spacing="12.0" minWidth="0.0" styleClass="section-card, card, recovery-flow-section" GridPane.columnIndex="0">
+            <Label text="Recovery Flow" styleClass="section-title" wrapText="true" />
+            <Label fx:id="flowCallout" wrapText="true" styleClass="flow-step, flow-next" />
+            <Label text="↓" styleClass="flow-arrow" />
+            <Label fx:id="flowCandidates" wrapText="true" styleClass="flow-step, flow-next" />
+            <Label text="↓" styleClass="flow-arrow" />
+            <Label fx:id="flowOffer" wrapText="true" styleClass="flow-step, flow-next" />
+            <Label text="↓" styleClass="flow-arrow" />
+            <Label fx:id="flowResult" wrapText="true" styleClass="flow-step, flow-next" />
+          </VBox>
+          <VBox spacing="12.0" minWidth="0.0" styleClass="section-card, card" GridPane.columnIndex="1">
+            <Label text="Manager actions" styleClass="section-title" wrapText="true" />
+            <Label text="Employees respond through Employee View. Cancelling withdraws outstanding offers." wrapText="true" styleClass="detail-label" />
+            <Label fx:id="feedback" wrapText="true" styleClass="detail-label" />
+            <Button fx:id="reviewCandidatesButton" text="Review candidates" onAction="#reviewCandidates" styleClass="secondary-button" maxWidth="Infinity" />
+            <Button fx:id="updateHoursButton" text="Review employee work hours" onAction="#updateCheckedHours" styleClass="secondary-button" maxWidth="Infinity" />
+            <Button fx:id="manualCoverageButton" text="Record manual coverage" onAction="#recordManualCoverage" styleClass="secondary-button" maxWidth="Infinity" />
+            <Button fx:id="closeUnfilledButton" text="Close as unfilled" onAction="#closeAsUnfilled" styleClass="secondary-button" maxWidth="Infinity" />
+            <Button fx:id="cancelButton" text="Cancel recovery" onAction="#cancelRecovery" styleClass="danger-button" maxWidth="Infinity" />
+          </VBox>
+        </GridPane>
+      </VBox>
+    </StackPane>
+  </content>
 </ScrollPane>
