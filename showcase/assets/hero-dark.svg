@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 292" role="img" aria-labelledby="title">
+<title id="title">A shift falls through. Coverage follows.</title>
+<defs><pattern id="grid" width="42" height="42" patternUnits="userSpaceOnUse"><path d="M42 0H0v42" fill="none" stroke="#283c39"/></pattern></defs>
+<rect width="1120" height="292" rx="14" fill="#111a1b"/>
+<rect x="782" width="320" height="292" fill="url(#grid)"/>
+<path d="M756 32v228" stroke="#283c39"/>
+<g font-family="Segoe UI,Arial,sans-serif">
+<text x="48" y="63" font-size="15" font-weight="700" letter-spacing="3" fill="#99e0cb">SHIFT RECOVERY FOR WINDOWS</text>
+<text x="46" y="142" font-size="57" font-weight="700" letter-spacing="-2.6" fill="#eef5f1">A shift falls through.</text>
+<text x="46" y="205" font-size="57" font-weight="700" letter-spacing="-2.6" fill="#99e0cb">Coverage follows.</text>
+<text x="49" y="254" font-size="19" fill="#a8beb6">Review replacements. Send offers. Confirm the shift.</text>
+</g>
+<rect x="851" y="66" width="162" height="162" rx="18" fill="#111a1b" stroke="#283c39"/>
+<g transform="translate(870 85) scale(3.85)" color="#99e0cb"><path d="M5 13h19M10 5v5m10-5v5M24 15V9a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2v15a2 2 0 0 0 2 2h10" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/><path d="m17 20 4 4 7-8" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></g>
+</svg>

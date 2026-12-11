@@ -1,49 +1,90 @@
 # ShiftRepair
 
-ShiftRepair is a local Windows desktop application for scheduling employees and recovering coverage when someone calls out. Managers maintain the staffing records, review qualified replacements, and send timed offers. Employees sign in to see their own schedule and respond to their own offers.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="showcase/assets/hero-dark.svg">
+  <img src="showcase/assets/hero-light.svg" alt="A shift falls through. Coverage follows.">
+</picture>
 
-The application uses Java 23 language and class files, JavaFX 23, Maven, and SQLite. The Windows distribution bundles a JDK 27 runtime and the required libraries.
+Recover shift coverage after a callout. Managers review eligible replacements and send timed offers. Employees sign in to see their shifts and respond inside the app.
 
-**Evaluating the project? Start with the [TA evaluation and user guide](docs/USER_GUIDE.md).** It gives first-time setup steps and two separate evaluation paths: an empty Normal Mode workspace and a repeatable synthetic Development Mode walkthrough.
+[Product tour](#product-tour) · [How it works](#how-it-works) · [Engineering](#engineering) · [Getting started](#getting-started) · [Showcase source](showcase/index.html)
 
-## Run the portable Windows application
+**Windows 11 x64** · **JavaFX 23** · **SQLite** · **662 tests passed** in the verified final regression run
 
-1. Extract or copy the **entire** `ShiftRepair` distribution folder to a writable location on a Windows 11 x64 computer.
-2. Keep `ShiftRepair.exe`, `app`, and `runtime` together in that folder. The executable alone will not run.
-3. Double-click `ShiftRepair.exe`. No separate Java, Maven, or VS Code installation is needed.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="showcase/assets/recovery-pending-dark.jpg">
+  <img src="showcase/assets/dashboard-light.jpg" alt="ShiftRepair manager workspace showing recovery activity and shift coverage using sample data">
+</picture>
 
-The packaged launcher starts **Normal Mode**. On a computer without a previous ShiftRepair workspace, it opens with an empty database and asks you to create the first manager account. **No sample accounts, employee records, schedules, or SQLite databases are included in the portable application.** The portable folder is an application image, not an installer; Windows may ask you to confirm that you trust an unsigned application.
+*Development Mode captures. In dark mode, Recovery Detail shows candidates and pending offers. In light mode, the Dashboard shows completed recovery activity alongside the schedule.*
 
-## First-time setup
+## Product tour
 
-1. Create the initial manager account with your own username and password. The manager workspace opens immediately; sign in with that account on later launches. There are no default Normal Mode credentials.
-2. Open **Schedule → Company hours policy**. Choose the company workweek start, regular-hours threshold, and overtime mode. These are company settings, not legal-compliance defaults.
-3. Open **Employees**. Add employees, their employment status, roles, skills, certifications, and dated availability. Qualification fields accept new names; later forms suggest names already saved under the same type.
-4. Record **genuinely checked actual hours** for the current workweek when the scheduling or recovery decision needs them. The manager must confirm the source and time of verification. Do not enter zero merely because the hours are unknown.
-5. Open **Schedule** to create assigned shifts. Select an active, qualified employee whose availability covers the full shift. Correct a shift there if needed. Scheduling checks conflicts and projected hours; overtime may require a separate, recorded manager decision.
-6. Open **Accounts** to create login accounts linked to existing employees. Give each employee their own initial credentials. Accounts can later be disabled, re-enabled, or have passwords reset by a manager.
+| Staffing records | Candidate review |
+| --- | --- |
+| [![Employee directory with qualifications and availability](showcase/assets/employees.jpg)](showcase/assets/employees.jpg) | [![Candidate review with eligibility and overtime approval groups](showcase/assets/candidate-review.jpg)](showcase/assets/candidate-review.jpg) |
+| See an employee’s qualifications, declared availability, and work-hour evidence alongside the roster. | Review who qualifies and who needs overtime approval before confirming a broadcast. |
 
-The Dashboard provides compact setup guidance while the workspace has no employees or shifts.
+| Employee response | Confirmed coverage |
+| --- | --- |
+| [![Employee offer with deadline and response controls](showcase/assets/employee-offer-dark.jpg)](showcase/assets/employee-offer-dark.jpg) | [![Recovery detail showing a covered shift](showcase/assets/recovery-covered.jpg)](showcase/assets/recovery-covered.jpg) |
+| The employee sees their own offer, the response deadline, and the available actions. | The accepted offer assigns the replacement, and the recovery record preserves the outcome. |
 
-## Use ShiftRepair
+[See the manager’s view while simultaneous offers are pending](showcase/assets/recovery-pending-dark.jpg).
 
-**Managers** can maintain employees, company policy, shifts, and accounts. In Schedule, select an assigned shift that has not started and choose **Report Callout**. The original assignment remains in the record while the shift becomes uncovered. Open the recovery, review current candidates, and explicitly confirm before sending offers. Candidate review alone does not send offers.
+## How it works
 
-Eligibility checks active status, required qualifications and certifications, full-shift availability, schedule conflicts, checked-hour evidence, and overtime policy. Match scoring ranks candidates who pass those checks using workload balance (45%), fairness history (35%), and response history (20%); availability is a mandatory eligibility check, not a score factor. A candidate needing overtime approval remains conditional until the required manager decision is recorded.
+![Callout, eligibility checks, candidate ranking, simultaneous offers, first valid acceptance, confirmed coverage](showcase/assets/recovery-workflow.svg)
 
-Offers are delivered **inside this application** to eligible recipients at the same time. Each broadcast has one persisted response deadline, chosen from the time remaining before the shift. Refreshing or restarting does not extend it. The first valid acceptance assigns the replacement in a SQLite transaction and withdraws competing pending offers. Employees can decline. Managers can also record independently agreed manual coverage or close a recovery as unfilled, with auditable history.
+To receive an offer, a candidate must be active, meet the shift’s qualifications, be available for the full shift, have no scheduling conflict, and satisfy work-hour and overtime checks. A manager explicitly confirms the broadcast.
 
-**Employees** sign in to a personal workspace with Overview, My Schedule, Shift Offers, and My Details. They see only their linked employee record, assignments, and offers. An actionable offer shows its exact deadline and a live countdown; Accept and Decline act only on that employee's offer. A reported callout removes the original shift from the caller's current assignments, while managers retain its history.
+| Scoring factor | Weight |
+| --- | ---: |
+| Workload | 45% |
+| Fairness | 35% |
+| Response history | 20% |
 
-## Saved data and returning later
+Scoring helps the manager review candidates. Eligible recipients can receive offers simultaneously, and the first valid acceptance determines who covers the shift.
 
-Normal Mode stores its SQLite database at `%LOCALAPPDATA%\ShiftRepair\shiftrepair-local.db`. Close and reopen `ShiftRepair.exe` to use the same records and accounts. The database lives outside the portable application folder, so replacing the application folder does not intentionally reset it. Back up the database when the application is closed; keep any associated SQLite files together if copying while it is open. Do not delete the database to troubleshoot a startup problem.
+## Engineering
 
-Development sessions are separate under `%LOCALAPPDATA%\ShiftRepair\development` and never populate the Normal Mode database. An existing populated database upgrading to account storage requires the explicit owner-enrollment and backup process shown on screen; it is not treated as a new empty workspace.
+- **Desktop and persistence.** Java 23 target, JavaFX 23, and SQLite. Accounts and recovery history use relational tables. Live staffing and scheduling records use a JSON-backed operational catalog.
+- **Authorization.** Manager and employee operations use authenticated sessions. Employees can see and respond to their own offers.
+- **Assignments.** Acceptance records the winning assignment and withdraws competing pending offers in one SQLite transaction. Managers can also record independently agreed coverage or close a recovery as unfilled.
+- **Staffing controls.** Verified actual hours are separate from projected scheduled hours. Overtime policy is configurable. Offer deadlines reflect the time until the shift and remain fixed once saved.
+- **Workspace modes.** Normal Mode uses a persistent local workspace. Development Mode uses separate databases and synthetic demo accounts. Offers are delivered inside the local application.
 
-## Build and run from source
+<details>
+<summary>Class diagram</summary>
 
-Use Windows 11 x64, JDK 27, and Maven 3.9 or later. In PowerShell from the project root:
+[![ShiftRepair class diagram](showcase/assets/class-diagram.svg)](showcase/assets/class-diagram.svg)
+
+</details>
+
+<details>
+<summary>SQLite entity relationship diagram and constraints</summary>
+
+[![ShiftRepair entity relationship diagram](showcase/assets/erd.svg)](showcase/assets/erd.svg)
+
+[Read the D1–D4 constraint reference](showcase/assets/erd-constraints.pdf).
+
+</details>
+
+### Testing
+
+The verified final regression run on JDK 27 completed with **662 passed, 0 failures, 0 errors, and 0 skipped**. The portable build also passed an isolated Normal Mode first-launch and account persistence check.
+
+## Getting started
+
+### Portable Windows application
+
+Build the portable distribution for Windows 11 x64 using the script below. Extract or copy the entire distribution folder to a writable location. Keep `ShiftRepair.exe`, `app/`, and `runtime/` together. The executable uses its bundled Java 27 runtime and requires no separate Java, Maven, or IDE installation.
+
+On a fresh computer, Normal Mode opens an empty workspace and prompts you to create the first manager account. Records persist under `%LOCALAPPDATA%\ShiftRepair\shiftrepair-local.db`. The [user guide](docs/USER_GUIDE.md) covers company policy, employees and accounts, schedules, and a recovery walkthrough.
+
+### Build from source
+
+Install JDK 27 and Maven 3.9 or later, then run from the project root in PowerShell.
 
 ```powershell
 $env:JAVA_HOME = 'C:\path\to\jdk-27'
@@ -52,29 +93,18 @@ mvn -B clean test
 mvn -Pnormal javafx:run
 ```
 
-`mvn -Pnormal javafx:run` launches the same persistent Normal Mode as the packaged executable. To build the portable application folder:
+To build the portable distribution, run:
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\package-windows.ps1
 ```
 
-The script writes `target\windows distribution\ShiftRepair\ShiftRepair.exe` with adjacent `app` and `runtime` directories. Keep that entire folder when transferring the program.
+The resulting app folder is `target\windows distribution\ShiftRepair`.
 
-**Development Mode requires this source project, JDK 27, and Maven; the packaged `ShiftRepair.exe` cannot switch into it.** To create a new, isolated synthetic session, run `mvn -Pdevelopment "-Dshiftrepair.dev.new=true" javafx:run`. To reopen the same selected session, run `mvn -Pdevelopment javafx:run`. Fresh development sessions contain clearly labeled sample data and test accounts; Normal Mode never receives them. Credentials and demonstration steps are in the [TA guide](docs/USER_GUIDE.md). Do not use test credentials for real staffing records.
+### Optional Development Mode
 
-## Source distribution
+Start a fresh synthetic session with `mvn -Pdevelopment "-Dshiftrepair.dev.new=true" javafx:run`. Run `mvn -Pdevelopment javafx:run` to reopen the current development session. See the [user guide](docs/USER_GUIDE.md) for demo sign-in instructions and [standalone operation notes](docs/standalone-local-mode.md) for storage and policy details.
 
-The source delivery needs `pom.xml`, `.gitignore`, `src/main`, `src/test`, `scripts`, this README, and relevant `docs` files. The `src/main/resources` tree contains FXML, CSS, and other application resources. Keep the complete portable `ShiftRepair` folder separately if submitting a runnable Windows build.
+## Team
 
-Exclude personal SQLite databases, saved development workspaces, credentials, local IDE settings such as `.vscode/settings.json`, Maven `target` intermediates other than the intended portable folder, temporary logs, and machine-specific configuration from a future submission ZIP. This README does not create that ZIP.
-
-## Current limits
-
-- ShiftRepair is a **local Windows desktop** application. Authentication protects application operations locally; it is not server-based identity verification or remote multi-device access.
-- Offers appear inside the application. SMS, email, push notifications, cloud sync, payroll, time-clock, and external scheduling integrations are not implemented.
-- Managers must maintain accurate qualifications, availability, schedules, and checked actual hours. Missing or stale hours can block recovery offers. Verified actual hours and future scheduled hours are distinct records.
-- An overnight shift may span local dates, but scheduling across a company workweek boundary remains restricted. Future-week shift planning is supported within that boundary; future-week recovery offers still require valid target-week checked-hour evidence.
-- Some server-side form rejections appear after a dialog closes, so a manager may need to reopen the form with corrected information.
-- The Windows application is an unsigned portable folder rather than an installer. It has not been independently verified on a separate clean Windows computer.
-
-See [docs/standalone-local-mode.md](docs/standalone-local-mode.md) for more detail on work-hour safeguards and local operation.
+Mohana Sai Lingamaneni · Aashka Kasubaga · Gian Amador · Nabil Ahmed

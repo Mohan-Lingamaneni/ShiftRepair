@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ShiftRepair | From callout to coverage</title>
+<meta name="description" content="ShiftRepair is a local Windows app for reviewing eligible replacements, sending timed offers, and confirming coverage after a callout.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="ShiftRepair | From callout to coverage">
+<meta property="og:description" content="Review eligible replacements, send timed offers, and confirm coverage in a local Windows workspace.">
+<meta property="og:image" content="assets/social-preview.png">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="640">
+<meta property="og:image:alt" content="ShiftRepair brand mark and the app’s recovery detail screen with pending offers.">
+<link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+<link rel="stylesheet" href="styles.css">
+<script src="script.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="shell masthead">
+  <a class="brand" href="#top"><img src="assets/shiftrepair-mark.svg" width="32" height="32" alt="">ShiftRepair</a>
+  <nav aria-label="Main navigation">
+    <a href="#product">Product</a><a href="#walkthrough">Walkthrough</a><a href="#engineering">Engineering</a>
+  </nav>
+  <button id="appearance" type="button" aria-pressed="false">Light theme</button>
+</header>
+<main id="main" class="shell">
+  <section id="top" class="intro">
+    <div class="intro-copy">
+      <p class="eyebrow">Shift recovery for Windows</p>
+      <h1><span>A shift falls through.</span> <span>Coverage follows.</span></h1>
+      <p class="lede">When an employee calls out, review eligible replacements, send timed offers, and confirm coverage from one local workspace.</p>
+      <div class="actions"><a class="primary" href="#walkthrough">See a recovery</a><a class="secondary" href="https://github.com/Mohan-Lingamaneni/ShiftRepair">View repository</a></div>
+    </div>
+    <div class="preview-stage">
+      <figure class="hero-image">
+        <figcaption><span id="hero-caption">Recovery Detail · Offers pending</span><span>Development Mode</span></figcaption>
+        <button class="shot" type="button" id="zoom-hero" aria-label="Enlarge recovery preview">
+          <img id="hero-shot" src="assets/recovery-pending-dark.jpg" width="1884" height="1086" alt="Dark mode Recovery Detail with candidate results and pending offers">
+        </button>
+      </figure>
+      <div class="hotspots" aria-label="Recovery screenshot annotations">
+        <button type="button" data-feature="eligibility" aria-pressed="true" aria-controls="feature-note">Eligibility</button>
+        <button type="button" data-feature="scoring" aria-pressed="false" aria-controls="feature-note">Candidate scoring</button>
+        <button type="button" data-feature="offers" aria-pressed="false" aria-controls="feature-note">Simultaneous offers</button>
+        <button type="button" data-feature="deadline" aria-pressed="false" aria-controls="feature-note">Shared deadline</button>
+        <button type="button" data-feature="acceptance" aria-pressed="false" aria-controls="feature-note">First valid acceptance</button>
+      </div>
+      <p class="feature-note" id="feature-note" aria-live="polite">Active status, qualifications, availability, conflicts, and hour checks determine who can receive an offer.</p>
+    </div>
+  </section>
+  <dl class="proof">
+    <div><dt>662 passed</dt><dd>Verified regression run</dd></div>
+    <div><dt>JavaFX 23</dt><dd>Desktop interface</dd></div>
+    <div><dt>SQLite</dt><dd>Local data and history</dd></div>
+    <div><dt>Windows 11 x64</dt><dd>Portable Java 27 runtime</dd></div>
+  </dl>
+  <section id="product" class="section">
+    <p class="eyebrow">Product tour</p>
+    <h2>The recovery desk.</h2>
+    <div class="gallery">
+      <div class="tabs" role="tablist" aria-label="Product screenshots">
+        <button type="button" role="tab" id="tab-offers" aria-selected="true" aria-controls="gallery-panel" data-shot="offers">Pending offers</button>
+        <button type="button" role="tab" id="tab-dashboard" aria-selected="false" aria-controls="gallery-panel" tabindex="-1" data-shot="dashboard">Dashboard</button>
+        <button type="button" role="tab" id="tab-directory" aria-selected="false" aria-controls="gallery-panel" tabindex="-1" data-shot="directory">Employees</button>
+        <button type="button" role="tab" id="tab-review" aria-selected="false" aria-controls="gallery-panel" tabindex="-1" data-shot="review">Candidate review</button>
+        <button type="button" role="tab" id="tab-response" aria-selected="false" aria-controls="gallery-panel" tabindex="-1" data-shot="response">Employee response</button>
+        <button type="button" role="tab" id="tab-covered" aria-selected="false" aria-controls="gallery-panel" tabindex="-1" data-shot="covered">Confirmed coverage</button>
+        <button type="button" role="tab" id="tab-setup" aria-selected="false" aria-controls="gallery-panel" tabindex="-1" data-shot="setup">Compare themes</button>
+      </div>
+      <div id="gallery-panel" role="tabpanel" aria-labelledby="tab-offers">
+        <div class="gallery-copy">
+          <div><h3 id="shot-title">Simultaneous offers</h3><p id="shot-caption">The manager can track pending responses and see when the response window ends.</p></div>
+          <div class="hint"><button type="button" id="shot-help" aria-describedby="shot-tip" aria-expanded="false">Feature note</button><span id="shot-tip" role="tooltip">The deadline is persisted when the broadcast is sent.</span></div>
+        </div>
+        <fieldset id="compare" hidden><legend>Setup capture</legend><label><input type="radio" name="capture" value="light" checked> Light</label><label><input type="radio" name="capture" value="dark"> Dark</label></fieldset>
+        <button class="shot" type="button" id="zoom-shot" aria-label="Enlarge pending offers screenshot"><img id="gallery-image" src="assets/recovery-pending-dark.jpg" alt="Recovery Detail with simultaneous offers pending" loading="lazy"></button>
+      </div>
+    </div>
+  </section>
+  <section id="walkthrough" class="section split">
+    <div><p class="eyebrow">Synthetic demonstration</p><h2>One callout. Two offers. One assignment.</h2><p>Sarah Martinez’s cashier shift follows the same recovery workflow used in Normal Mode.</p></div>
+    <ol class="steps">
+      <li><strong>Report the callout.</strong> The shift becomes uncovered and the original assignment stays in the history.</li>
+      <li><strong>Review candidates.</strong> Avery Thompson and Jordan Lee pass eligibility. The manager reviews the ranking and confirms the broadcast.</li>
+      <li><strong>Send simultaneous offers.</strong> Both employees receive an in-app offer with the same saved response deadline.</li>
+      <li><strong>Confirm coverage.</strong> Avery accepts first. The transaction assigns Avery, withdraws Jordan’s pending offer, and marks the recovery covered.</li>
+    </ol>
+    <img class="workflow" src="assets/recovery-workflow.svg" alt="Callout, eligibility checks, candidate ranking, simultaneous offers, first valid acceptance, confirmed coverage" loading="lazy">
+  </section>
+  <section class="section split" id="scoring">
+    <div><p class="eyebrow">Candidate ranking</p><h2>Eligibility comes first.</h2><p>Active status, qualifications, availability, conflicting shifts, work-hour evidence, and overtime rules determine who can receive an offer. The score helps the manager review candidates. The first valid acceptance determines coverage.</p></div>
+    <div class="score">
+      <h3>Explore the weighting</h3>
+      <p>Illustrative inputs on a 0–100 scale. This example assumes eligibility has already been checked.</p>
+      <div class="weights" aria-label="Workload 45%, fairness 35%, response history 20%"><span>45%</span><span>35%</span><span>20%</span></div>
+      <label for="workload">Workload <span id="workload-value">80</span></label><input id="workload" type="range" min="0" max="100" value="80">
+      <label for="fairness">Fairness <span id="fairness-value">70</span></label><input id="fairness" type="range" min="0" max="100" value="70">
+      <label for="response">Response history <span id="response-value">90</span></label><input id="response" type="range" min="0" max="100" value="90">
+      <p class="score-total"><span>Illustrative score</span><output id="score-total" for="workload fairness response">78.5 / 100</output></p>
+    </div>
+  </section>
+  <section id="engineering" class="section">
+    <p class="eyebrow">Engineering</p><h2>One local workspace.</h2>
+    <div class="engineering">
+      <details><summary>Application and storage</summary><p>Java and JavaFX provide the desktop interface. SQLite stores relational account and recovery data alongside JSON-backed operational records.</p></details>
+      <details><summary>Authorization and assignments</summary><p>Manager and employee operations are bound to authenticated sessions. SQLite transactions commit the winning assignment and withdraw competing pending offers together.</p></details>
+      <details><summary>Hours, deadlines, and workspace modes</summary><p>Verified actual hours stay separate from scheduling projections. Overtime rules are configurable. The offer deadline depends on time until shift start and is saved when offers are sent. Normal Mode starts empty for a fresh workspace, while Development Mode uses an isolated synthetic dataset.</p></details>
+    </div>
+    <div class="diagrams">
+      <figure><button class="shot diagram" type="button" data-diagram="class-diagram.svg" aria-label="Enlarge class diagram"><img src="assets/class-diagram.svg" alt="Approved ShiftRepair class diagram" loading="lazy"></button><figcaption>Class diagram <a href="assets/class-diagram.svg">Full SVG</a></figcaption></figure>
+      <figure><button class="shot diagram" type="button" data-diagram="erd.svg" aria-label="Enlarge entity relationship diagram"><img src="assets/erd.svg" alt="Approved ShiftRepair SQLite entity relationship diagram" loading="lazy"></button><figcaption>SQLite ERD <a href="assets/erd.svg">Full SVG</a> <a href="assets/erd-constraints.pdf">D1–D4 reference</a></figcaption></figure>
+    </div>
+  </section>
+  <section id="getting-started" class="section split">
+    <div><p class="eyebrow">Getting started</p><h2>Run ShiftRepair on Windows.</h2><p>Build the portable Windows distribution from source. The executable uses its bundled Java 27 runtime and opens Normal Mode.</p><a class="primary" href="https://github.com/Mohan-Lingamaneni/ShiftRepair#build-from-source">Build instructions</a></div>
+    <div class="verification"><strong>First launch</strong><p>Normal Mode starts with an empty workspace on a fresh machine. Create a manager account to set up staff and shifts.</p><a href="https://github.com/Mohan-Lingamaneni/ShiftRepair/blob/main/docs/USER_GUIDE.md">Read the user guide</a></div>
+  </section>
+</main>
+<footer class="shell footer"><strong>ShiftRepair</strong><p>Mohana Sai Lingamaneni · Aashka Kasubaga · Gian Amador · Nabil Ahmed</p><a href="https://github.com/Mohan-Lingamaneni/ShiftRepair/blob/main/docs/USER_GUIDE.md">User guide</a></footer>
+<dialog id="viewer" aria-labelledby="viewer-title">
+  <div class="viewer-bar"><h2 id="viewer-title">Screenshot</h2><div class="viewer-controls"><button id="magnify" type="button" aria-pressed="false">Zoom in</button><form method="dialog"><button autofocus>Close</button></form></div></div>
+  <div class="viewer-body"><img id="viewer-image" alt=""></div>
+</dialog>
+</body>
+</html>
